@@ -1,0 +1,18 @@
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+
+def ensure_utc(dt: datetime | None) -> datetime | None:
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        return dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def utc_iso(dt: datetime | None) -> str:
+    normalized = ensure_utc(dt)
+    if normalized is None:
+        return ""
+    return normalized.isoformat().replace("+00:00", "Z")

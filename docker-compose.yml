@@ -1,0 +1,62 @@
+services:
+  db:
+    image: mongo:7
+    restart: unless-stopped
+    environment:
+      TZ: ${APP_TIMEZONE:-Africa/Tunis}
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-massar}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-massar}
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodata:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.runCommand('ping').ok", "--quiet"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      TZ: ${APP_TIMEZONE:-Africa/Tunis}
+      MONGODB_URL: mongodb://${MONGO_INITDB_ROOT_USERNAME:-massar}:${MONGO_INITDB_ROOT_PASSWORD:-massar}@db:27017
+      MONGODB_DB: ${MONGODB_DB:-massar_db}
+      SECRET_KEY: ${SECRET_KEY:-change-me-in-production}
+      ADMIN_PASSWORD_CONFIRM_WINDOW_SECONDS: ${ADMIN_PASSWORD_CONFIRM_WINDOW_SECONDS:-3600}
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      COOKIE_SAMESITE: ${COOKIE_SAMESITE:-lax}
+      COOKIE_DOMAIN: ${COOKIE_DOMAIN:-}
+      COOKIE_PATH: ${COOKIE_PATH:-/}
+      CSRF_COOKIE_NAME: ${CSRF_COOKIE_NAME:-csrf_token}
+      CSRF_HEADER_NAME: ${CSRF_HEADER_NAME:-X-CSRF-Token}
+      FORCE_HTTPS: ${FORCE_HTTPS:-false}
+    ports:
+      - "8000:8000"
+    volumes:
+      - uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/api/health')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+
+  frontend:
+    build: ./front
+    restart: unless-stopped
+    environment:
+      TZ: ${APP_TIMEZONE:-Africa/Tunis}
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-3000}:80"
+
+volumes:
+  mongodata:
+  uploads:

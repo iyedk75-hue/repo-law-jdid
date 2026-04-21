@@ -1,0 +1,53 @@
+- generic [ref=e4]:
+  - generic [ref=e5]:
+    - generic [ref=e6]:
+      - link "مسار Driving School" [ref=e7] [cursor=pointer]:
+        - /url: /
+        - generic [ref=e8]:
+          - img [ref=e10]
+          - generic [ref=e17]:
+            - generic [ref=e18]: مسار
+            - generic [ref=e19]: Driving School
+      - group "تغيير اللغة" [ref=e20]:
+        - button "العربية" [ref=e21]
+        - button "Français" [ref=e22]
+    - generic [ref=e23]:
+      - generic [ref=e24]: فضاء المترشح
+      - generic [ref=e25]:
+        - heading "أنجح في اختبار السياقة النظري أسرع مع مسار." [level=1] [ref=e26]
+        - paragraph [ref=e27]: اطلع على الدروس، وأجب عن الاختبارات الذكية، واستعد للامتحان بكفاءة.
+  - generic [ref=e29]:
+    - generic [ref=e30]:
+      - generic [ref=e31]:
+        - link "مترشح" [ref=e32] [cursor=pointer]:
+          - /url: /login
+        - link "مدرسة السياقة" [ref=e33] [cursor=pointer]:
+          - /url: /admin/login
+      - generic [ref=e34]:
+        - generic [ref=e35]: دخول المترشح
+        - generic [ref=e36]:
+          - heading "مرحبًا بعودتك" [level=2] [ref=e37]
+          - paragraph [ref=e38]: اطلع على اختباراتك وجدول الامتحان من مكان واحد.
+        - generic [ref=e39]:
+          - paragraph [ref=e40]: قبل أول دخول
+          - paragraph [ref=e41]: إذا كانت مدرسة السياقة قد أنشأت حسابك للتو، فاستخدم بيانات الولوج التي توصّلت بها لتسجيل الدخول مباشرة.
+    - generic [ref=e42]:
+      - generic [ref=e43]:
+        - generic [ref=e44]: البريد الإلكتروني أو رقم الهاتف
+        - textbox "البريد الإلكتروني أو رقم الهاتف" [active] [ref=e45]
+      - generic [ref=e46]:
+        - generic [ref=e47]: كلمة المرور
+        - textbox "كلمة المرور" [ref=e48]
+      - generic [ref=e49]:
+        - checkbox "تذكرني" [ref=e50]
+        - generic [ref=e51]: تذكرني
+      - generic [ref=e52]:
+        - link "تواصل إذا نسيت كلمة المرور" [ref=e53] [cursor=pointer]:
+          - /url: https://wa.me/21699000000
+          - img [ref=e54]
+          - text: تواصل إذا نسيت كلمة المرور
+        - button "تسجيل الدخول" [ref=e56]
+    - link "العودة للرئيسية" [ref=e57] [cursor=pointer]:
+      - /url: /
+      - img [ref=e58]
+      - text: العودة للرئيسية

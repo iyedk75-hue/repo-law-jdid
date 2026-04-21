@@ -1,0 +1,188 @@
+import { useState, useEffect } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { useAuth } from '@/contexts/AuthContext';
+import AppLayout from '@/layouts/AppLayout';
+import { SkeletonTable } from '@/components/ui/Skeleton';
+import AdminSearchField from '@/components/ui/AdminSearchField';
+import api from '@/lib/api';
+import { parseApiDate } from '@/lib/datetime';
+
+export default function LogsIndex() {
+  const { t, i18n } = useTranslation();
+  const { apiBasePath, adminBasePath } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [logs, setLogs] = useState([]);
+  const [schools, setSchools] = useState([]);
+  const [total, setTotal] = useState(0);
+  const [lastPage, setLastPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+
+  const search = searchParams.get('q') || '';
+  const role = searchParams.get('role') || '';
+  const schoolId = searchParams.get('auto_school_id') || '';
+  const page = searchParams.get('page') || '1';
+
+  useEffect(() => {
+    setLoading(true);
+    const params = new URLSearchParams();
+    if (search) params.set('q', search);
+    if (role) params.set('role', role);
+    if (schoolId) params.set('auto_school_id', schoolId);
+    if (page !== '1') params.set('page', page);
+
+    api.get(`${apiBasePath}/logs?${params}`).then((data) => {
+      setLogs(data.logs?.data || []);
+      setTotal(data.logs?.total || 0);
+      setLastPage(data.logs?.last_page || 1);
+      setSchools(data.schools || []);
+      setLoading(false);
+    }).catch(() => setLoading(false));
+  }, [search, role, schoolId, page]);
+
+  const handleSearch = (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    const params = new URLSearchParams();
+    const q = (fd.get('q') || '').trim();
+    const r = fd.get('role');
+    const sid = fd.get('auto_school_id');
+    if (q) params.set('q', q);
+    if (r) params.set('role', r);
+    if (sid) params.set('auto_school_id', sid);
+    setSearchParams(params);
+  };
+
+  const hasFilters = search || role || schoolId;
+
+  const roleLabel = (role) => {
+    const map = { super_admin: t('ui.admin_logs.role_super_admin'), admin: t('ui.admin_logs.role_admin'), candidate: t('ui.admin_logs.role_candidate') };
+    return map[role] || role;
+  };
+
+  const rolePillClass = (role) => {
+    if (role === 'super_admin') return 'bg-purple-50 text-purple-700 border-purple-200';
+    if (role === 'admin') return 'bg-sky-50 text-sky-700 border-sky-200';
+    return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+  };
+
+  const deviceIdLabel = i18n.language?.startsWith('fr')
+    ? 'ID appareil'
+    : i18n.language?.startsWith('ar')
+      ? 'معرف الجهاز'
+      : 'Device ID';
+
+  const header = (
+    <div className="space-y-2">
+      <p className="kicker">{t('ui.admin_logs.kicker')}</p>
+      <h2 className="text-4xl font-extrabold tracking-tight text-slate-950">{t('ui.admin_logs.title')}</h2>
+      <p className="text-sm text-slate-600">{t('ui.admin_logs.intro')}</p>
+    </div>
+  );
+
+  return (
+    <AppLayout header={header}>
+      <div className="py-10">
+        <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
+          <div className="candidate-toolbar">
+            <form onSubmit={handleSearch} className="candidate-search">
+              <div className="flex flex-wrap items-center gap-3">
+                <label htmlFor="filter_role" className="text-sm font-semibold text-slate-600">{t('ui.admin_logs.filter_role')}</label>
+                <select id="filter_role" name="role" className="form-input-auth max-w-xs" defaultValue={role} onChange={(e) => { e.target.form.requestSubmit(); }}>
+                  <option value="">{t('ui.admin_logs.all_roles')}</option>
+                  <option value="super_admin">{t('ui.admin_logs.role_super_admin')}</option>
+                  <option value="admin">{t('ui.admin_logs.role_admin')}</option>
+                  <option value="candidate">{t('ui.admin_logs.role_candidate')}</option>
+                </select>
+              </div>
+              {schools.length > 0 && (
+                <div className="flex flex-wrap items-center gap-3">
+                  <label htmlFor="filter_school" className="text-sm font-semibold text-slate-600">{t('ui.admin_logs.filter_school')}</label>
+                  <select id="filter_school" name="auto_school_id" className="form-input-auth max-w-xs" defaultValue={schoolId} onChange={(e) => { e.target.form.requestSubmit(); }}>
+                    <option value="">{t('ui.admin_logs.all_schools')}</option>
+                    {schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                  </select>
+                </div>
+              )}
+              <AdminSearchField
+                defaultValue={search}
+                placeholder={t('ui.admin_logs.search_placeholder')}
+                submitLabel={t('ui.admin_logs.search')}
+              />
+              {hasFilters && (
+                <Link to={`${adminBasePath}/logs`} className="btn-ghost">{t('ui.admin_logs.reset')}</Link>
+              )}
+            </form>
+            <div className="candidate-count">{total} {t('ui.admin_logs.count_label')}</div>
+          </div>
+
+          {loading ? (
+            <SkeletonTable rows={6} cols={5} />
+          ) : logs.length === 0 ? (
+            <div className="rounded-[2rem] border border-dashed border-slate-300 bg-white/70 p-10 text-sm text-slate-500">
+              {t('ui.admin_logs.empty')}
+            </div>
+          ) : (
+            <>
+              <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+                <table className="w-full text-sm">
+                  <thead>
+                    <tr className="border-b border-slate-200 bg-slate-50/80 text-left text-xs font-semibold uppercase tracking-wider text-slate-500">
+                      <th className="px-4 py-3">{t('ui.admin_logs.col_action')}</th>
+                      <th className="px-4 py-3">{t('ui.admin_logs.col_user')}</th>
+                      <th className="px-4 py-3">{t('ui.admin_logs.col_role')}</th>
+                      <th className="px-4 py-3">{t('ui.admin_logs.col_type')}</th>
+                      <th className="px-4 py-3">{t('ui.admin_logs.col_ip')}</th>
+                      <th className="px-4 py-3">{deviceIdLabel}</th>
+                      <th className="px-4 py-3">{t('ui.admin_logs.col_os')}</th>
+                      <th className="px-4 py-3">{t('ui.admin_logs.col_datetime')}</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {logs.map((log) => (
+                      <tr key={log.id} className="hover:bg-slate-50/60 transition-colors">
+                        <td className="px-4 py-3">
+                          <span className="inline-flex items-center rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1 text-xs font-semibold text-emerald-700">
+                            {t('ui.admin_logs.action_login')}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="font-medium text-slate-900">{log.user_name}</div>
+                          <div className="text-xs text-slate-400">{log.user_email}</div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className={`inline-flex items-center rounded-full border px-3 py-1 text-xs font-semibold ${rolePillClass(log.user_role)}`}>
+                            {roleLabel(log.user_role)}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-slate-700">{log.device_type}</td>
+                        <td className="px-4 py-3 font-mono text-xs text-slate-600">{log.ip_address}</td>
+                        <td className="px-4 py-3 font-mono text-xs text-slate-600">{log.device_id || '-'}</td>
+                        <td className="px-4 py-3 text-slate-700">{log.os}</td>
+                        <td className="px-4 py-3 text-slate-500 whitespace-nowrap">
+                          {log.created_at ? parseApiDate(log.created_at)?.toLocaleString() : ''}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              {lastPage > 1 && (
+                <div className="mt-6 flex items-center justify-center gap-2">
+                  <button onClick={() => { const p = new URLSearchParams(searchParams); p.set('page', Math.max(1, Number(page) - 1)); setSearchParams(p); }} disabled={Number(page) <= 1} className="btn-ghost disabled:opacity-40">
+                    &laquo; {t('ui.admin_logs.prev')}
+                  </button>
+                  <span className="px-3 text-sm text-slate-600">{page} / {lastPage}</span>
+                  <button onClick={() => { const p = new URLSearchParams(searchParams); p.set('page', Math.min(lastPage, Number(page) + 1)); setSearchParams(p); }} disabled={Number(page) >= lastPage} className="btn-ghost disabled:opacity-40">
+                    {t('ui.admin_logs.next')} &raquo;
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    </AppLayout>
+  );
+}

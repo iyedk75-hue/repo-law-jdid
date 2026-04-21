@@ -1,0 +1,55 @@
+- generic [ref=e18]:
+  - generic [ref=e19]:
+    - generic [ref=e20]:
+      - link "مسار Driving School" [ref=e21] [cursor=pointer]:
+        - /url: /
+        - generic [ref=e22]:
+          - img [ref=e24]
+          - generic [ref=e31]:
+            - generic [ref=e32]: مسار
+            - generic [ref=e33]: Driving School
+      - group "تغيير اللغة" [ref=e34]:
+        - button "العربية" [ref=e35]
+        - button "Français" [ref=e36]
+    - generic [ref=e37]:
+      - generic [ref=e38]: فضاء المترشح
+      - generic [ref=e39]:
+        - heading "أنجح في اختبار السياقة النظري أسرع مع مسار." [level=1] [ref=e40]
+        - paragraph [ref=e41]: اطلع على الدروس، وأجب عن الاختبارات الذكية، واستعد للامتحان بكفاءة.
+  - generic [ref=e43]:
+    - generic [ref=e44]:
+      - generic [ref=e45]:
+        - link "مترشح" [ref=e46] [cursor=pointer]:
+          - /url: /login
+        - link "مدرسة السياقة" [ref=e47] [cursor=pointer]:
+          - /url: /admin/login
+      - generic [ref=e48]:
+        - generic [ref=e49]: دخول المترشح
+        - generic [ref=e50]:
+          - heading "مرحبًا بعودتك" [level=2] [ref=e51]
+          - paragraph [ref=e52]: اطلع على اختباراتك وجدول الامتحان من مكان واحد.
+        - generic [ref=e53]:
+          - paragraph [ref=e54]: قبل أول دخول
+          - paragraph [ref=e55]: إذا كانت مدرسة السياقة قد أنشأت حسابك للتو، فاستخدم بيانات الولوج التي توصّلت بها لتسجيل الدخول مباشرة.
+    - generic [ref=e56]:
+      - generic [ref=e57]:
+        - generic [ref=e58]: البريد الإلكتروني أو رقم الهاتف
+        - textbox "البريد الإلكتروني أو رقم الهاتف" [ref=e59]: fatma@test.tn
+      - generic [ref=e60]:
+        - generic [ref=e61]: كلمة المرور
+        - textbox "كلمة المرور" [ref=e62]: password
+      - generic [ref=e63]:
+        - checkbox "تذكرني" [ref=e64]
+        - generic [ref=e65]: تذكرني
+      - list [ref=e74]:
+        - listitem [ref=e75]: يجب تحديد "تذكرني" للمتابعة.
+      - generic [ref=e66]:
+        - link "تواصل إذا نسيت كلمة المرور" [ref=e67] [cursor=pointer]:
+          - /url: https://wa.me/21699000000
+          - img [ref=e68]
+          - text: تواصل إذا نسيت كلمة المرور
+        - button "تسجيل الدخول" [active] [ref=e70]
+    - link "العودة للرئيسية" [ref=e71] [cursor=pointer]:
+      - /url: /
+      - img [ref=e72]
+      - text: العودة للرئيسية
