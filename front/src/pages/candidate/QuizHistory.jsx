@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import AppLayout from '@/layouts/AppLayout';
+import Pagination from '@/components/ui/Pagination';
 import api from '@/lib/api';
 import { parseApiDate } from '@/lib/datetime';
 
@@ -181,20 +182,7 @@ export default function QuizHistory() {
           )}
 
           {/* ── Pagination ── */}
-          {lastPage > 1 && (
-            <div className="cand-enter cand-d3 flex items-center justify-center gap-2 pt-2">
-              {Array.from({ length: lastPage }, (_, i) => i + 1).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => setPage(p)}
-                  className={p === page ? 'cand-page-btn cand-page-btn-active' : 'cand-page-btn'}
-                >
-                  {p}
-                </button>
-              ))}
-            </div>
-          )}
+          <Pagination page={page} lastPage={lastPage} onPageChange={setPage} className="cand-enter cand-d3" />
         </div>
       </div>
     </AppLayout>

@@ -20,7 +20,7 @@ from app.models.models import (
 )
 
 router = APIRouter(prefix="/candidate", tags=["candidate"])
-PER_PAGE = 15
+PER_PAGE = 10
 
 CATEGORY_LABELS = {
     "ch1_signalisation": "Chapitre 1 - علامات واشارات الطريق",

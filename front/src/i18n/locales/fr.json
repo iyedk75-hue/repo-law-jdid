@@ -604,6 +604,10 @@
       "resource_added": "Ressource ajoutée avec succès.",
       "resource_deleted": "Ressource supprimée avec succès."
     },
+    "pagination": {
+      "prev": "Précédent",
+      "next": "Suivant"
+    },
     "notifications": {
       "title": "Notifications",
       "empty": "Aucune notification pour le moment.",

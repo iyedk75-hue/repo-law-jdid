@@ -14,7 +14,7 @@ from app.models.models import Question, QuestionOption, User
 
 router = APIRouter(prefix="/questions", tags=["admin-questions"])
 settings = get_settings()
-PER_PAGE = 15
+PER_PAGE = 10
 
 CATEGORY_LABELS = {
     "ch1_signalisation": "Chapitre 1 - علامات واشارات الطريق",

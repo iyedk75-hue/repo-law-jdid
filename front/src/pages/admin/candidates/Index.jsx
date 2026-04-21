@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import AppLayout from '@/layouts/AppLayout';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import AdminSearchField from '@/components/ui/AdminSearchField';
+import Pagination from '@/components/ui/Pagination';
 import api from '@/lib/api';
 
 export default function CandidatesIndex() {
@@ -28,6 +29,7 @@ export default function CandidatesIndex() {
   const [schools, setSchools] = useState([]);
   const [schoolQuota, setSchoolQuota] = useState(null);
   const [total, setTotal] = useState(0);
+  const [lastPage, setLastPage] = useState(1);
   const [loading, setLoading] = useState(true);
 
   const search = searchParams.get('q') || '';
@@ -47,6 +49,7 @@ export default function CandidatesIndex() {
       setSchools(data.schools || []);
       setSchoolQuota(data.schoolQuota || null);
       setTotal(data.candidates?.total || data.total || 0);
+      setLastPage(data.candidates?.last_page || 1);
       setLoading(false);
     }).catch(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
@@ -60,6 +63,12 @@ export default function CandidatesIndex() {
     const sid = fd.get('auto_school_id');
     if (q) params.set('q', q);
     if (sid) params.set('auto_school_id', sid);
+    setSearchParams(params);
+  };
+
+  const handlePageChange = (p) => {
+    const params = new URLSearchParams(searchParams);
+    if (p > 1) params.set('page', String(p)); else params.delete('page');
     setSearchParams(params);
   };
 
@@ -191,6 +200,8 @@ export default function CandidatesIndex() {
               );
             })}
           </section>
+
+          <Pagination page={Number(page)} lastPage={lastPage} onPageChange={handlePageChange} className="mt-4" />
         </div>
       </div>
       {lightboxUrl && (

@@ -12,7 +12,7 @@ from app.datetime_utils import utc_iso
 from app.models.models import Course, CourseResource, User
 
 router = APIRouter(prefix="/courses", tags=["admin-courses"])
-PER_PAGE = 15
+PER_PAGE = 10
 UPLOAD_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "uploads", "courses")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 

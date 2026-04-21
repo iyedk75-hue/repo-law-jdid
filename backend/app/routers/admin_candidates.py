@@ -15,7 +15,7 @@ from app.schemas.schemas import UserOut
 UPLOAD_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "uploads", "avatars")
 
 router = APIRouter(prefix="/candidates", tags=["admin-candidates"])
-PER_PAGE = 15
+PER_PAGE = 10
 
 
 def _scope_filter(user: User):

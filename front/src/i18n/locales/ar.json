@@ -595,8 +595,15 @@
       "resource_added": "تمت إضافة المورد بنجاح.",
       "resource_deleted": "تم حذف المورد بنجاح."
     },
+    "pagination": {
+      "prev": "السابق",
+      "next": "التالي"
+    },
+    "pagination": {
+      "prev": "السابق",
+      "next": "التالي"
+    },
     "notifications": {
-      "title": "الإشعارات",
       "empty": "لا توجد إشعارات حاليًا.",
       "close": "إغلاق",
       "understood": "فهمت"

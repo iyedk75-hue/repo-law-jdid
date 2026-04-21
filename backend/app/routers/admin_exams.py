@@ -8,7 +8,7 @@ from app.models.models import ExamSchedule, Notification, User, AutoSchool
 from app.schemas.schemas import ExamCreate, ExamUpdate
 
 router = APIRouter(prefix="/exams", tags=["admin-exams"])
-PER_PAGE = 15
+PER_PAGE = 10
 
 
 @router.get("")

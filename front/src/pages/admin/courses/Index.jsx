@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import AppLayout from '@/layouts/AppLayout';
 import { SkeletonCourseGrid } from '@/components/ui/Skeleton';
+import Pagination from '@/components/ui/Pagination';
 import api from '@/lib/api';
 
 export default function CoursesIndex() {
@@ -116,13 +117,7 @@ export default function CoursesIndex() {
           ))}
 
           {/* Pagination */}
-          {lastPage > 1 && (
-            <div className="flex items-center justify-center gap-2 pt-4">
-              <button disabled={page <= 1} onClick={() => handlePageChange(page - 1)} className="btn-neutral disabled:opacity-40">← {t('ui.admin_candidates.prev', 'Précédent')}</button>
-              <span className="text-sm text-slate-600">{page} / {lastPage}</span>
-              <button disabled={page >= lastPage} onClick={() => handlePageChange(page + 1)} className="btn-neutral disabled:opacity-40">{t('ui.admin_candidates.next', 'Suivant')} →</button>
-            </div>
-          )}
+          <Pagination page={page} lastPage={lastPage} onPageChange={handlePageChange} className="mt-2" />
         </div>
       </div>
     </AppLayout>

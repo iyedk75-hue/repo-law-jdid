@@ -10,7 +10,7 @@ from app.datetime_utils import utc_iso
 from app.models.models import AutoSchool, LoginLog, User
 
 router = APIRouter(prefix="/logs", tags=["admin-logs"])
-PER_PAGE = 20
+PER_PAGE = 10
 
 
 @router.get("")

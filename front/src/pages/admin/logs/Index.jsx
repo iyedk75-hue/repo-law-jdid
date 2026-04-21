@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import AppLayout from '@/layouts/AppLayout';
 import { SkeletonTable } from '@/components/ui/Skeleton';
 import AdminSearchField from '@/components/ui/AdminSearchField';
+import Pagination from '@/components/ui/Pagination';
 import api from '@/lib/api';
 import { parseApiDate } from '@/lib/datetime';
 
@@ -50,6 +51,12 @@ export default function LogsIndex() {
     if (q) params.set('q', q);
     if (r) params.set('role', r);
     if (sid) params.set('auto_school_id', sid);
+    setSearchParams(params);
+  };
+
+  const handlePageChange = (p) => {
+    const params = new URLSearchParams(searchParams);
+    if (p > 1) params.set('page', String(p)); else params.delete('page');
     setSearchParams(params);
   };
 
@@ -168,17 +175,7 @@ export default function LogsIndex() {
                 </table>
               </div>
 
-              {lastPage > 1 && (
-                <div className="mt-6 flex items-center justify-center gap-2">
-                  <button onClick={() => { const p = new URLSearchParams(searchParams); p.set('page', Math.max(1, Number(page) - 1)); setSearchParams(p); }} disabled={Number(page) <= 1} className="btn-ghost disabled:opacity-40">
-                    &laquo; {t('ui.admin_logs.prev')}
-                  </button>
-                  <span className="px-3 text-sm text-slate-600">{page} / {lastPage}</span>
-                  <button onClick={() => { const p = new URLSearchParams(searchParams); p.set('page', Math.min(lastPage, Number(page) + 1)); setSearchParams(p); }} disabled={Number(page) >= lastPage} className="btn-ghost disabled:opacity-40">
-                    {t('ui.admin_logs.next')} &raquo;
-                  </button>
-                </div>
-              )}
+              <Pagination page={Number(page)} lastPage={lastPage} onPageChange={handlePageChange} className="mt-6" />
             </>
           )}
         </div>

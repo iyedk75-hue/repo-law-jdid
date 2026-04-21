@@ -13,7 +13,7 @@ from app.deps import require_super_admin, hash_password, clear_sessions_for_user
 from app.models.models import AutoSchool, LoginLog, User
 
 router = APIRouter(prefix="/auto-schools", tags=["admin-auto-schools"])
-PER_PAGE = 15
+PER_PAGE = 10
 
 
 def _parse_max_candidates(raw_value: str | None) -> int:
