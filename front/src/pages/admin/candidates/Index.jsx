@@ -7,6 +7,7 @@ import { SkeletonList } from '@/components/ui/Skeleton';
 import AdminSearchField from '@/components/ui/AdminSearchField';
 import Pagination from '@/components/ui/Pagination';
 import api from '@/lib/api';
+import { DEFAULT_PAGE_SIZE, normalizePageSize } from '@/lib/pagination';
 
 export default function CandidatesIndex() {
   const { t } = useTranslation();
@@ -34,14 +35,26 @@ export default function CandidatesIndex() {
 
   const search = searchParams.get('q') || '';
   const schoolId = searchParams.get('auto_school_id') || '';
-  const page = searchParams.get('page') || '1';
+  const rawPerPage = parseInt(searchParams.get('per_page') || String(DEFAULT_PAGE_SIZE), 10);
+  const page = parseInt(searchParams.get('page') || '1', 10);
+  const perPage = normalizePageSize(rawPerPage);
+
+  useEffect(() => {
+    const currentPerPage = searchParams.get('per_page');
+    if (!currentPerPage || currentPerPage === String(perPage)) return;
+    const params = new URLSearchParams(searchParams);
+    if (perPage === DEFAULT_PAGE_SIZE) params.delete('per_page');
+    else params.set('per_page', String(perPage));
+    setSearchParams(params, { replace: true });
+  }, [perPage, searchParams, setSearchParams]);
 
   useEffect(() => {
     let cancelled = false;
     const params = new URLSearchParams();
     if (search) params.set('q', search);
     if (schoolId) params.set('auto_school_id', schoolId);
-    if (page !== '1') params.set('page', page);
+    if (page > 1) params.set('page', String(page));
+    if (perPage !== DEFAULT_PAGE_SIZE) params.set('per_page', String(perPage));
 
     api.get(`${apiBasePath}/candidates?${params}`).then((data) => {
       if (cancelled) return;
@@ -53,7 +66,7 @@ export default function CandidatesIndex() {
       setLoading(false);
     }).catch(() => { if (!cancelled) setLoading(false); });
     return () => { cancelled = true; };
-  }, [search, schoolId, page]);
+  }, [search, schoolId, page, perPage]);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -63,6 +76,7 @@ export default function CandidatesIndex() {
     const sid = fd.get('auto_school_id');
     if (q) params.set('q', q);
     if (sid) params.set('auto_school_id', sid);
+    if (perPage !== DEFAULT_PAGE_SIZE) params.set('per_page', String(perPage));
     setSearchParams(params);
   };
 
@@ -71,6 +85,15 @@ export default function CandidatesIndex() {
     if (p > 1) params.set('page', String(p)); else params.delete('page');
     setSearchParams(params);
   };
+
+  const handlePageSizeChange = (nextSize) => {
+    const params = new URLSearchParams(searchParams);
+    if (nextSize !== DEFAULT_PAGE_SIZE) params.set('per_page', String(nextSize)); else params.delete('per_page');
+    params.delete('page');
+    setSearchParams(params);
+  };
+
+  const resetHref = perPage !== DEFAULT_PAGE_SIZE ? `${adminBasePath}/candidates?per_page=${perPage}` : `${adminBasePath}/candidates`;
 
   const handleDeactivate = async (id) => {
     if (!window.confirm(t('ui.admin_candidates.deactivate_confirm'))) return;
@@ -139,7 +162,7 @@ export default function CandidatesIndex() {
                 submitLabel={t('ui.admin_candidates.search')}
               />
               {(search || schoolId) && (
-                <Link to={`${adminBasePath}/candidates`} className="btn-ghost">{t('ui.admin_candidates.reset')}</Link>
+                <Link to={resetHref} className="btn-ghost">{t('ui.admin_candidates.reset')}</Link>
               )}
             </form>
             <div className="candidate-count">{total} {t('ui.admin_candidates.count_label')}</div>
@@ -201,7 +224,14 @@ export default function CandidatesIndex() {
             })}
           </section>
 
-          <Pagination page={Number(page)} lastPage={lastPage} onPageChange={handlePageChange} className="mt-4" />
+          <Pagination
+            page={page}
+            lastPage={lastPage}
+            onPageChange={handlePageChange}
+            pageSize={perPage}
+            onPageSizeChange={handlePageSizeChange}
+            className="mt-4"
+          />
         </div>
       </div>
       {lightboxUrl && (

@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Query
 
 from app.deps import require_super_admin
 from app.datetime_utils import utc_iso
+from app.pagination import normalize_per_page
 from app.models.models import AutoSchool, LoginLog, User
 
 router = APIRouter(prefix="/logs", tags=["admin-logs"])
@@ -16,11 +17,13 @@ PER_PAGE = 10
 @router.get("")
 async def index(
     page: int = Query(1, ge=1),
+    per_page: int = Query(PER_PAGE, ge=1, le=50),
     q: str = "",
     role: str | None = None,
     auto_school_id: str | None = None,
     user: User = Depends(require_super_admin),
 ):
+    per_page = normalize_per_page(per_page)
     filters = []
 
     # Search by name or email
@@ -47,8 +50,8 @@ async def index(
     rows = await (
         LoginLog.find(*filters)
         .sort(-LoginLog.id)
-        .skip((page - 1) * PER_PAGE)
-        .limit(PER_PAGE)
+        .skip((page - 1) * per_page)
+        .limit(per_page)
         .to_list()
     )
 
@@ -73,7 +76,7 @@ async def index(
         "logs": {
             "data": data,
             "total": total,
-            "last_page": max(1, -(-total // PER_PAGE)),
+            "last_page": max(1, -(-total // per_page)),
         },
         "schools": [{"id": str(s.id), "name": s.name} for s in schools],
     }

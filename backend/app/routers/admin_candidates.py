@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, HTTPException, Form, Query, UploadFile, 
 
 from app.deps import require_admin, hash_password, clear_user_sessions
 from app.datetime_utils import utc_iso
+from app.pagination import normalize_per_page
 from app.models.models import AutoSchool, ExamSchedule, LoginLog, QuizSession, User
 from app.schemas.schemas import UserOut
 
@@ -35,8 +36,10 @@ def _normalized_max_candidates(value: int | None) -> int:
 async def index(
     q: str = "", auto_school_id: str | None = None,
     page: int = Query(1, ge=1),
+    per_page: int = Query(PER_PAGE, ge=1, le=50),
     user: User = Depends(require_admin),
 ):
+    per_page = normalize_per_page(per_page)
     filters = _scope_filter(user)
     q = q.strip()
     if q:
@@ -49,7 +52,7 @@ async def index(
             raise HTTPException(status_code=422, detail={"errors": {"auto_school_id": ["Invalid auto-school id"]}})
 
     total = await User.find(*filters).count()
-    rows = await User.find(*filters).sort(-User.id).skip((page - 1) * PER_PAGE).limit(PER_PAGE).to_list()
+    rows = await User.find(*filters).sort(-User.id).skip((page - 1) * per_page).limit(per_page).to_list()
 
     # Get schools for the dropdown
     if user.role != "super_admin" and user.auto_school_id:
@@ -101,7 +104,7 @@ async def index(
     return {
         "candidates": {
             "data": data,
-            "total": total, "last_page": max(1, -(-total // PER_PAGE)),
+            "total": total, "last_page": max(1, -(-total // per_page)),
         },
         "schools": [{"id": str(s.id), "name": s.name} for s in schools],
         "schoolQuota": school_quota,

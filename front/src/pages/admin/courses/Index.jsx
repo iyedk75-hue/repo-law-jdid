@@ -6,6 +6,7 @@ import AppLayout from '@/layouts/AppLayout';
 import { SkeletonCourseGrid } from '@/components/ui/Skeleton';
 import Pagination from '@/components/ui/Pagination';
 import api from '@/lib/api';
+import { DEFAULT_PAGE_SIZE, normalizePageSize } from '@/lib/pagination';
 
 export default function CoursesIndex() {
   const { t } = useTranslation();
@@ -20,13 +21,25 @@ export default function CoursesIndex() {
   const [loading, setLoading] = useState(true);
 
   const page = parseInt(searchParams.get('page') || '1', 10);
+  const rawPerPage = parseInt(searchParams.get('per_page') || String(DEFAULT_PAGE_SIZE), 10);
+  const perPage = normalizePageSize(rawPerPage);
   const category = searchParams.get('category') || '';
+
+  useEffect(() => {
+    const currentPerPage = searchParams.get('per_page');
+    if (!currentPerPage || currentPerPage === String(perPage)) return;
+    const params = new URLSearchParams(searchParams);
+    if (perPage === DEFAULT_PAGE_SIZE) params.delete('per_page');
+    else params.set('per_page', String(perPage));
+    setSearchParams(params, { replace: true });
+  }, [perPage, searchParams, setSearchParams]);
 
   useEffect(() => { if (location.state?.flash) window.history.replaceState({}, ''); }, []);
 
   useEffect(() => {
     const params = new URLSearchParams();
-    if (page > 1) params.set('page', page);
+    if (page > 1) params.set('page', String(page));
+    if (perPage !== DEFAULT_PAGE_SIZE) params.set('per_page', String(perPage));
     if (category) params.set('category', category);
     api.get(`${apiBasePath}/courses?${params}`).then((data) => {
       setCourses(data.courses?.data || []);
@@ -35,17 +48,25 @@ export default function CoursesIndex() {
       setCategoryLabels(data.categoryLabels || {});
       setLoading(false);
     }).catch(() => setLoading(false));
-  }, [page, category]);
+  }, [page, perPage, category]);
 
   const handleCategoryChange = (cat) => {
     const params = new URLSearchParams();
     if (cat) params.set('category', cat);
+    if (perPage !== DEFAULT_PAGE_SIZE) params.set('per_page', String(perPage));
     setSearchParams(params);
   };
 
   const handlePageChange = (p) => {
     const params = new URLSearchParams(searchParams);
     if (p > 1) params.set('page', String(p)); else params.delete('page');
+    setSearchParams(params);
+  };
+
+  const handlePageSizeChange = (nextSize) => {
+    const params = new URLSearchParams(searchParams);
+    if (nextSize !== DEFAULT_PAGE_SIZE) params.set('per_page', String(nextSize)); else params.delete('per_page');
+    params.delete('page');
     setSearchParams(params);
   };
 
@@ -117,7 +138,14 @@ export default function CoursesIndex() {
           ))}
 
           {/* Pagination */}
-          <Pagination page={page} lastPage={lastPage} onPageChange={handlePageChange} className="mt-2" />
+          <Pagination
+            page={page}
+            lastPage={lastPage}
+            onPageChange={handlePageChange}
+            pageSize={perPage}
+            onPageSizeChange={handlePageSizeChange}
+            className="mt-2"
+          />
         </div>
       </div>
     </AppLayout>

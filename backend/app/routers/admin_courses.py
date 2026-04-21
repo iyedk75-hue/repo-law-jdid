@@ -9,6 +9,7 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Upload
 
 from app.deps import require_super_admin
 from app.datetime_utils import utc_iso
+from app.pagination import normalize_per_page
 from app.models.models import Course, CourseResource, User
 
 router = APIRouter(prefix="/courses", tags=["admin-courses"])
@@ -117,20 +118,22 @@ def _resource_dict(r: CourseResource):
 @router.get("")
 async def index(
     page: int = Query(1, ge=1),
+    per_page: int = Query(PER_PAGE, ge=1, le=50),
     category: Optional[str] = None,
     user: User = Depends(require_super_admin),
 ):
+    per_page = normalize_per_page(per_page)
     filters = []
     if category:
         filters.append(Course.category == category)
     total = await Course.find(*filters).count()
-    rows = await Course.find(*filters).sort(-Course.id).skip((page - 1) * PER_PAGE).limit(PER_PAGE).to_list()
+    rows = await Course.find(*filters).sort(-Course.id).skip((page - 1) * per_page).limit(per_page).to_list()
 
     return {
         "courses": {
             "data": [_course_dict(c) for c in rows],
             "total": total,
-            "last_page": max(1, -(-total // PER_PAGE)),
+            "last_page": max(1, -(-total // per_page)),
         },
         "categoryLabels": CATEGORY_LABELS,
     }

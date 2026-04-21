@@ -24,57 +24,88 @@ function buildPages(page, lastPage) {
   return pages;
 }
 
-export default function Pagination({ page, lastPage, onPageChange, className = '' }) {
+export default function Pagination({
+  page,
+  lastPage,
+  onPageChange,
+  pageSize,
+  pageSizeOptions = [10, 25, 50],
+  onPageSizeChange,
+  className = '',
+}) {
   const { t } = useTranslation();
-  if (lastPage <= 1) return null;
+  const showPageSize = typeof onPageSizeChange === 'function' && Number.isFinite(pageSize) && pageSize > 0;
+
+  if (lastPage <= 1 && !showPageSize) return null;
 
   const pages = buildPages(page, lastPage);
 
   return (
-    <div className={`pagination-bar ${className}`}>
-      {/* Back button */}
-      <button
-        className="pagination-nav"
-        onClick={() => onPageChange(page - 1)}
-        disabled={page <= 1}
-        aria-label="Previous"
-      >
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M15 18l-6-6 6-6" />
-        </svg>
-        <span>{t('ui.pagination.prev', 'Back')}</span>
-      </button>
+    <div className={`pagination-shell ${className}`}>
+      {showPageSize && (
+        <label className="pagination-size-pill">
+          <select
+            className="pagination-size-select"
+            value={pageSize}
+            onChange={(event) => onPageSizeChange(Number(event.target.value))}
+            aria-label={t('ui.pagination.page_size', 'Items per page')}
+          >
+            {pageSizeOptions.map((option) => (
+              <option key={option} value={option}>
+                {t('ui.pagination.items_option', { count: option, defaultValue: `${option} Items` })}
+              </option>
+            ))}
+          </select>
+          <svg className="pagination-size-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.1" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
+        </label>
+      )}
 
-      {/* Page buttons */}
-      <div className="pagination-pages">
-        {pages.map((p, i) =>
-          p === '...'
-            ? <span key={`ellipsis-${i}`} className="pagination-ellipsis">…</span>
-            : (
-              <button
-                key={p}
-                className={`pagination-btn${p === page ? ' pagination-btn-active' : ''}`}
-                onClick={() => onPageChange(p)}
-                aria-current={p === page ? 'page' : undefined}
-              >
-                {p}
-              </button>
-            )
-        )}
-      </div>
+      {lastPage > 1 && (
+        <div className="pagination-bar">
+          <button
+            className="pagination-nav"
+            onClick={() => onPageChange(page - 1)}
+            disabled={page <= 1}
+            aria-label="Previous"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M15 18l-6-6 6-6" />
+            </svg>
+            <span>{t('ui.pagination.prev', 'Back')}</span>
+          </button>
 
-      {/* Next button */}
-      <button
-        className="pagination-nav"
-        onClick={() => onPageChange(page + 1)}
-        disabled={page >= lastPage}
-        aria-label="Next"
-      >
-        <span>{t('ui.pagination.next', 'Next')}</span>
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-          <path d="M9 18l6-6-6-6" />
-        </svg>
-      </button>
+          <div className="pagination-pages">
+            {pages.map((p, i) =>
+              p === '...'
+                ? <span key={`ellipsis-${i}`} className="pagination-ellipsis">…</span>
+                : (
+                  <button
+                    key={p}
+                    className={`pagination-btn${p === page ? ' pagination-btn-active' : ''}`}
+                    onClick={() => onPageChange(p)}
+                    aria-current={p === page ? 'page' : undefined}
+                  >
+                    {p}
+                  </button>
+                )
+            )}
+          </div>
+
+          <button
+            className="pagination-nav"
+            onClick={() => onPageChange(page + 1)}
+            disabled={page >= lastPage}
+            aria-label="Next"
+          >
+            <span>{t('ui.pagination.next', 'Next')}</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M9 18l6-6-6-6" />
+            </svg>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

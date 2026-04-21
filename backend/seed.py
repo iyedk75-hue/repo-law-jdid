@@ -68,6 +68,27 @@ async def seed():
         gender="male", auto_school_id=school2.id,
     ).insert()
 
+    tunis_candidate_names = [
+        "سليم التونسي", "مريم بن عمر", "يوسف القاسمي", "آمنة الزواري", "خليل بن صالح",
+        "رحمة السالمي", "هيثم العيادي", "إيمان المحمدي", "ريان الحداد", "سارة الجلاصي",
+    ]
+    tunis_candidate_count = 100
+    existing_tunis_candidates = 2
+
+    for idx in range(existing_tunis_candidates + 1, tunis_candidate_count + 1):
+        base_name = tunis_candidate_names[(idx - existing_tunis_candidates - 1) % len(tunis_candidate_names)]
+        gender = "male" if idx % 2 else "female"
+        await User(
+            name=f"{base_name} {idx}",
+            email=f"tunis.candidate{idx:03d}@massar.tn",
+            phone=f"+21670{idx:06d}",
+            password_hash=hash_password("password"),
+            role="candidate",
+            status="active",
+            gender=gender,
+            auto_school_id=school1.id,
+        ).insert()
+
     # ── Exams ─────────────────────────────────
     now = datetime.now(timezone.utc)
     for e in [
@@ -225,6 +246,8 @@ async def seed():
     print("   - ahmed@test.tn / password  (candidate)")
     print("   - fatma@test.tn / password  (candidate)")
     print("   - mohamed@test.tn / password  (candidate)")
+    print("   - tunis.candidate003@massar.tn ... tunis.candidate100@massar.tn / password  (98 generated Tunis candidates)")
+    print("   Tunis auto-school total candidates: 100")
 
 
 if __name__ == "__main__":

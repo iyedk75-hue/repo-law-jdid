@@ -606,7 +606,9 @@
     },
     "pagination": {
       "prev": "Précédent",
-      "next": "Suivant"
+      "next": "Suivant",
+      "page_size": "Éléments par page",
+      "items_option": "{{count}} éléments"
     },
     "notifications": {
       "title": "Notifications",

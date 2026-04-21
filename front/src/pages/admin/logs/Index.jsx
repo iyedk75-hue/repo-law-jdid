@@ -8,6 +8,7 @@ import AdminSearchField from '@/components/ui/AdminSearchField';
 import Pagination from '@/components/ui/Pagination';
 import api from '@/lib/api';
 import { parseApiDate } from '@/lib/datetime';
+import { DEFAULT_PAGE_SIZE, normalizePageSize } from '@/lib/pagination';
 
 export default function LogsIndex() {
   const { t, i18n } = useTranslation();
@@ -22,15 +23,26 @@ export default function LogsIndex() {
   const search = searchParams.get('q') || '';
   const role = searchParams.get('role') || '';
   const schoolId = searchParams.get('auto_school_id') || '';
-  const page = searchParams.get('page') || '1';
+  const page = parseInt(searchParams.get('page') || '1', 10);
+  const rawPerPage = parseInt(searchParams.get('per_page') || String(DEFAULT_PAGE_SIZE), 10);
+  const perPage = normalizePageSize(rawPerPage);
 
   useEffect(() => {
-    setLoading(true);
+    const currentPerPage = searchParams.get('per_page');
+    if (!currentPerPage || currentPerPage === String(perPage)) return;
+    const params = new URLSearchParams(searchParams);
+    if (perPage === DEFAULT_PAGE_SIZE) params.delete('per_page');
+    else params.set('per_page', String(perPage));
+    setSearchParams(params, { replace: true });
+  }, [perPage, searchParams, setSearchParams]);
+
+  useEffect(() => {
     const params = new URLSearchParams();
     if (search) params.set('q', search);
     if (role) params.set('role', role);
     if (schoolId) params.set('auto_school_id', schoolId);
-    if (page !== '1') params.set('page', page);
+    if (page > 1) params.set('page', String(page));
+    if (perPage !== DEFAULT_PAGE_SIZE) params.set('per_page', String(perPage));
 
     api.get(`${apiBasePath}/logs?${params}`).then((data) => {
       setLogs(data.logs?.data || []);
@@ -39,7 +51,7 @@ export default function LogsIndex() {
       setSchools(data.schools || []);
       setLoading(false);
     }).catch(() => setLoading(false));
-  }, [search, role, schoolId, page]);
+  }, [search, role, schoolId, page, perPage]);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -51,6 +63,7 @@ export default function LogsIndex() {
     if (q) params.set('q', q);
     if (r) params.set('role', r);
     if (sid) params.set('auto_school_id', sid);
+    if (perPage !== DEFAULT_PAGE_SIZE) params.set('per_page', String(perPage));
     setSearchParams(params);
   };
 
@@ -60,7 +73,15 @@ export default function LogsIndex() {
     setSearchParams(params);
   };
 
+  const handlePageSizeChange = (nextSize) => {
+    const params = new URLSearchParams(searchParams);
+    if (nextSize !== DEFAULT_PAGE_SIZE) params.set('per_page', String(nextSize)); else params.delete('per_page');
+    params.delete('page');
+    setSearchParams(params);
+  };
+
   const hasFilters = search || role || schoolId;
+  const resetHref = perPage !== DEFAULT_PAGE_SIZE ? `${adminBasePath}/logs?per_page=${perPage}` : `${adminBasePath}/logs`;
 
   const roleLabel = (role) => {
     const map = { super_admin: t('ui.admin_logs.role_super_admin'), admin: t('ui.admin_logs.role_admin'), candidate: t('ui.admin_logs.role_candidate') };
@@ -117,7 +138,7 @@ export default function LogsIndex() {
                 submitLabel={t('ui.admin_logs.search')}
               />
               {hasFilters && (
-                <Link to={`${adminBasePath}/logs`} className="btn-ghost">{t('ui.admin_logs.reset')}</Link>
+                <Link to={resetHref} className="btn-ghost">{t('ui.admin_logs.reset')}</Link>
               )}
             </form>
             <div className="candidate-count">{total} {t('ui.admin_logs.count_label')}</div>
@@ -175,7 +196,14 @@ export default function LogsIndex() {
                 </table>
               </div>
 
-              <Pagination page={Number(page)} lastPage={lastPage} onPageChange={handlePageChange} className="mt-6" />
+              <Pagination
+                page={page}
+                lastPage={lastPage}
+                onPageChange={handlePageChange}
+                pageSize={perPage}
+                onPageSizeChange={handlePageSizeChange}
+                className="mt-6"
+              />
             </>
           )}
         </div>

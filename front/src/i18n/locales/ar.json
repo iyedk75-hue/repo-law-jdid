@@ -597,11 +597,9 @@
     },
     "pagination": {
       "prev": "السابق",
-      "next": "التالي"
-    },
-    "pagination": {
-      "prev": "السابق",
-      "next": "التالي"
+      "next": "التالي",
+      "page_size": "عدد العناصر في الصفحة",
+      "items_option": "{{count}} عناصر"
     },
     "notifications": {
       "empty": "لا توجد إشعارات حاليًا.",

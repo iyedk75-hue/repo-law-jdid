@@ -8,6 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.deps import require_candidate
 from app.datetime_utils import utc_iso
+from app.pagination import normalize_per_page
 from app.models.models import (
     AppSettings,
     Course,
@@ -523,13 +524,15 @@ async def quiz_submit(body: dict, user: User = Depends(require_candidate)):
 # ─────────────────── Quiz history ───────────────────
 @router.get("/quiz/history")
 async def quiz_history(page: int = Query(1, ge=1),
+                       per_page: int = Query(PER_PAGE, ge=1, le=50),
                        user: User = Depends(require_candidate)):
+    per_page = normalize_per_page(per_page)
     total = await QuizSession.find(
         QuizSession.user_id == user.id, QuizSession.status == "completed"
     ).count()
     rows = await QuizSession.find(
         QuizSession.user_id == user.id, QuizSession.status == "completed"
-    ).sort(-QuizSession.completed_at).skip((page - 1) * PER_PAGE).limit(PER_PAGE).to_list()
+    ).sort(-QuizSession.completed_at).skip((page - 1) * per_page).limit(per_page).to_list()
 
     sessions_data = []
     for s in rows:
@@ -595,7 +598,7 @@ async def quiz_history(page: int = Query(1, ge=1),
         "sessions": {
             "data": sessions_data,
             "total": total,
-            "last_page": max(1, -(-total // PER_PAGE)),
+            "last_page": max(1, -(-total // per_page)),
         },
         "bestChapter": best_chapter,
         "weakestChapter": weakest_chapter,

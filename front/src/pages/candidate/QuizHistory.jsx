@@ -1,17 +1,46 @@
 import { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import AppLayout from '@/layouts/AppLayout';
 import Pagination from '@/components/ui/Pagination';
 import api from '@/lib/api';
 import { parseApiDate } from '@/lib/datetime';
+import { DEFAULT_PAGE_SIZE, normalizePageSize } from '@/lib/pagination';
 
 export default function QuizHistory() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [data, setData] = useState(null);
-  const [page, setPage] = useState(1);
+  const page = parseInt(searchParams.get('page') || '1', 10);
+  const rawPerPage = parseInt(searchParams.get('per_page') || String(DEFAULT_PAGE_SIZE), 10);
+  const perPage = normalizePageSize(rawPerPage);
 
   useEffect(() => {
-    api.get(`/candidate/quiz/history?page=${page}`).then(setData);
-  }, [page]);
+    const currentPerPage = searchParams.get('per_page');
+    if (!currentPerPage || currentPerPage === String(perPage)) return;
+    const params = new URLSearchParams(searchParams);
+    if (perPage === DEFAULT_PAGE_SIZE) params.delete('per_page');
+    else params.set('per_page', String(perPage));
+    setSearchParams(params, { replace: true });
+  }, [perPage, searchParams, setSearchParams]);
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (page > 1) params.set('page', String(page));
+    if (perPage !== DEFAULT_PAGE_SIZE) params.set('per_page', String(perPage));
+    api.get(`/candidate/quiz/history?${params}`).then(setData);
+  }, [page, perPage]);
+
+  const handlePageChange = (nextPage) => {
+    const params = new URLSearchParams(searchParams);
+    if (nextPage > 1) params.set('page', String(nextPage)); else params.delete('page');
+    setSearchParams(params);
+  };
+
+  const handlePageSizeChange = (nextSize) => {
+    const params = new URLSearchParams(searchParams);
+    if (nextSize !== DEFAULT_PAGE_SIZE) params.set('per_page', String(nextSize)); else params.delete('per_page');
+    params.delete('page');
+    setSearchParams(params);
+  };
 
   const sessions = data?.sessions?.data ?? [];
   const lastPage = data?.sessions?.last_page ?? 1;
@@ -182,7 +211,14 @@ export default function QuizHistory() {
           )}
 
           {/* ── Pagination ── */}
-          <Pagination page={page} lastPage={lastPage} onPageChange={setPage} className="cand-enter cand-d3" />
+          <Pagination
+            page={page}
+            lastPage={lastPage}
+            onPageChange={handlePageChange}
+            pageSize={perPage}
+            onPageSizeChange={handlePageSizeChange}
+            className="cand-enter cand-d3"
+          />
         </div>
       </div>
     </AppLayout>
