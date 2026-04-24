@@ -9,11 +9,11 @@ from fastapi import APIRouter, Depends, File, Form, HTTPException, Query, Upload
 
 from app.deps import require_super_admin
 from app.datetime_utils import utc_iso
-from app.pagination import normalize_per_page
+from app.pagination import DEFAULT_PAGE_SIZE, normalize_per_page
 from app.models.models import Course, CourseResource, User
 
 router = APIRouter(prefix="/courses", tags=["admin-courses"])
-PER_PAGE = 10
+PER_PAGE = DEFAULT_PAGE_SIZE
 UPLOAD_DIR = os.path.join(os.path.dirname(__file__), "..", "..", "uploads", "courses")
 os.makedirs(UPLOAD_DIR, exist_ok=True)
 
@@ -26,6 +26,9 @@ CATEGORY_LABELS = {
     "ch6_premiers_secours": "Chapitre 6 - الإسعافات الأولية",
     "ch6_priorite": "Chapitre 6 - الأولوية",
     "ch7_infractions_sanctions": "Chapitre 7 - المخالفات والعقوبات",
+    "ch8_eco_conduite": "Chapitre 8 - Eco conduite",
+    "ch9_entretien_vehicule": "Chapitre 9 - Entretien vehicule",
+    "ch10_conditions_climatiques": "Chapitre 10 - Conditions climatiques",
 }
 
 # ── Upload limits ──

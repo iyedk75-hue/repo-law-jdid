@@ -10,11 +10,12 @@ from fastapi import APIRouter, Depends, HTTPException, Form, UploadFile, File, Q
 
 from app.config import get_settings
 from app.deps import require_super_admin
+from app.pagination import DEFAULT_PAGE_SIZE
 from app.models.models import Question, QuestionOption, User
 
 router = APIRouter(prefix="/questions", tags=["admin-questions"])
 settings = get_settings()
-PER_PAGE = 10
+PER_PAGE = DEFAULT_PAGE_SIZE
 
 CATEGORY_LABELS = {
     "ch1_signalisation": "Chapitre 1 - علامات واشارات الطريق",
@@ -25,6 +26,9 @@ CATEGORY_LABELS = {
     "ch6_premiers_secours": "Chapitre 6 - الإسعافات الأولية",
     "ch6_priorite": "Chapitre 6 - الأولوية",
     "ch7_infractions_sanctions": "Chapitre 7 - المخالفات والعقوبات",
+    "ch8_eco_conduite": "Chapitre 8 - Eco conduite",
+    "ch9_entretien_vehicule": "Chapitre 9 - Entretien vehicule",
+    "ch10_conditions_climatiques": "Chapitre 10 - Conditions climatiques",
 }
 
 

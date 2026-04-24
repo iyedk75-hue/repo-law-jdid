@@ -201,6 +201,52 @@ async def seed():
         ("ماذا يحدث عند خسارة جميع النقاط من الرخصة؟", "ch7_infractions_sanctions", "A", "hard",
          [("A", "إلغاء الرخصة وإعادة الامتحان"), ("B", "تحذير أخير"), ("C", "خطية مالية فقط"), ("D", "لا شيء")]),
     ]
+    questions_data.extend([
+        ("Question supplÃ©mentaire premiers secours 1", "ch6_premiers_secours", "D", "medium",
+         [("A", "Donner de l'eau"), ("B", "Retirer le casque"), ("C", "DÃ©placer la voiture"), ("D", "SÃ©curiser les lieux avant d'aider")]),
+        ("Question supplÃ©mentaire premiers secours 2", "ch6_premiers_secours", "A", "easy",
+         [("A", "Oui pour alerter les autres usagers"), ("B", "Non"), ("C", "Seulement la nuit"), ("D", "Seulement sur autoroute")]),
+        ("Question supplÃ©mentaire infractions 1", "ch7_infractions_sanctions", "A", "easy",
+         [("A", "Amende financiÃ¨re"), ("B", "Aucune sanction"), ("C", "Prison immÃ©diate"), ("D", "Confiscation du vÃ©hicule")]),
+        ("Question supplÃ©mentaire infractions 2", "ch7_infractions_sanctions", "B", "medium",
+         [("A", "Simple avertissement"), ("B", "Amende et possible retrait de points"), ("C", "Aucune consÃ©quence"), ("D", "Renouvellement du permis")]),
+        ("Question supplÃ©mentaire stationnement", "ch2_arret_stationnement", "B", "easy",
+         [("A", "Pendant les vacances seulement"), ("B", "Quand cela gÃªne la visibilitÃ© ou met en danger"), ("C", "Jamais interdit"), ("D", "Seulement le jour")]),
+        ("Question supplÃ©mentaire eclairage", "ch4_eclairage", "A", "medium",
+         [("A", "Quand la visibilitÃ© baisse ou que le temps se dÃ©grade"), ("B", "Uniquement Ã  l'arrÃªt"), ("C", "Seulement en tunnel"), ("D", "Jamais")]),
+        ("Question supplÃ©mentaire signalisation 1", "ch1_signalisation", "A", "easy",
+         [("A", "Un danger proche"), ("B", "Une obligation"), ("C", "Une interdiction temporaire"), ("D", "Une direction")]),
+        ("Question supplÃ©mentaire signalisation 2", "ch1_signalisation", "C", "medium",
+         [("A", "Vert et blanc"), ("B", "Bleu et rouge"), ("C", "Rouge et blanc"), ("D", "Jaune et noir")]),
+        ("Question supplÃ©mentaire croisement 1", "ch3_croisement_depassement", "B", "medium",
+         [("A", "Accelerer"), ("B", "Garder sa trajectoire sans accelerer"), ("C", "Klaxonner longtemps"), ("D", "Freiner brusquement")]),
+        ("Question supplÃ©mentaire croisement 2", "ch3_croisement_depassement", "A", "easy",
+         [("A", "Par la gauche"), ("B", "Par la droite"), ("C", "Par le bas-cote"), ("D", "Selon la largeur")]),
+        ("Question supplÃ©mentaire circulation 1", "ch5_regles_circulation", "B", "medium",
+         [("A", "Une seconde"), ("B", "Deux secondes minimum"), ("C", "Cinq metres"), ("D", "Dix metres")]),
+        ("Question supplÃ©mentaire circulation 2", "ch5_regles_circulation", "D", "easy",
+         [("A", "Oui toujours"), ("B", "Oui en ville seulement"), ("C", "Oui si l'appel est court"), ("D", "Non sans dispositif autorise")]),
+        ("Question supplÃ©mentaire priorite 1", "ch6_priorite", "A", "medium",
+         [("A", "Le vehicule deja engage"), ("B", "Le plus rapide"), ("C", "Le plus grand"), ("D", "Celui qui vient de gauche")]),
+        ("Question supplÃ©mentaire priorite 2", "ch6_priorite", "C", "easy",
+         [("A", "Arret interdit"), ("B", "Passage libre"), ("C", "Ceder le passage"), ("D", "Stationnement autorise")]),
+        ("Question supplÃ©mentaire sanctions 3", "ch7_infractions_sanctions", "B", "medium",
+         [("A", "Aucune mesure"), ("B", "Amende et retrait possible de points"), ("C", "Simple rappel"), ("D", "Renouvellement automatique du permis")]),
+        ("Question supplÃ©mentaire sanctions 4", "ch7_infractions_sanctions", "A", "easy",
+         [("A", "Le non-port de la ceinture"), ("B", "Le nettoyage du vehicule"), ("C", "Le controle technique valide"), ("D", "Le stationnement autorise")]),
+        ("Eco conduite 1", "ch8_eco_conduite", "A", "easy",
+         [("A", "Reduire la consommation et conduire souplement"), ("B", "Rouler toujours vite"), ("C", "Freiner tard"), ("D", "Garder le moteur haut dans les tours")]),
+        ("Eco conduite 2", "ch8_eco_conduite", "B", "medium",
+         [("A", "Accelerer brusquement"), ("B", "Anticiper le trafic et garder une allure stable"), ("C", "Laisser tourner le moteur a l'arret longtemps"), ("D", "Transporter une charge inutile")]),
+        ("Entretien vehicule 1", "ch9_entretien_vehicule", "C", "easy",
+         [("A", "Le klaxon"), ("B", "Le siege"), ("C", "La pression des pneus"), ("D", "L'autoradio")]),
+        ("Entretien vehicule 2", "ch9_entretien_vehicule", "A", "medium",
+         [("A", "Verifier les niveaux d'huile et de liquide de refroidissement"), ("B", "Nettoyer le pare-brise seulement"), ("C", "Changer le volant"), ("D", "Desactiver les feux")]),
+        ("Conditions climatiques 1", "ch10_conditions_climatiques", "D", "easy",
+         [("A", "Accelerer en cas de pluie"), ("B", "Suivre de tres pres"), ("C", "Freiner brusquement"), ("D", "Augmenter la distance de securite")]),
+        ("Conditions climatiques 2", "ch10_conditions_climatiques", "B", "medium",
+         [("A", "Utiliser les feux de route dans le brouillard"), ("B", "Utiliser les feux adaptes et reduire la vitesse"), ("C", "Eteindre les feux"), ("D", "Depasser plus vite")]),
+    ])
     for text, cat, correct, diff, opts in questions_data:
         q = await Question(
             question_text=text, category=cat, correct_answer=correct,
@@ -210,8 +256,9 @@ async def seed():
             await QuestionOption(question_id=q.id, option_id=oid, text=otext).insert()
 
     # ── Courses ──────────────────────────────
+    # All seeded courses are global for every candidate, regardless of auto-school.
     c1 = await Course(
-        auto_school_id=school1.id, category="ch1_signalisation",
+        auto_school_id=None, category="ch1_signalisation",
         title="إشارات المرور", title_ar="إشارات المرور", title_fr="La signalisation routière",
         description="درس شامل حول إشارات المرور",
         description_ar="درس شامل حول إشارات المرور",
@@ -248,6 +295,160 @@ async def seed():
     print("   - mohamed@test.tn / password  (candidate)")
     print("   - tunis.candidate003@massar.tn ... tunis.candidate100@massar.tn / password  (98 generated Tunis candidates)")
     print("   Tunis auto-school total candidates: 100")
+    c3 = await Course(
+        auto_school_id=None, category="ch2_arret_stationnement",
+        title="Arret et stationnement", title_ar="Arret et stationnement", title_fr="Arret et stationnement",
+        description="Comprendre les zones autorisees et interdites pour s'arreter ou stationner",
+        description_ar="Comprendre les zones autorisees et interdites pour s'arreter ou stationner",
+        description_fr="Comprendre les zones autorisees et interdites pour s'arreter ou stationner",
+        duration_minutes=40, is_active=True,
+    ).insert()
+    c4 = await Course(
+        auto_school_id=None, category="ch4_eclairage",
+        title="Eclairage et visibilite", title_ar="Eclairage et visibilite", title_fr="Eclairage et visibilite",
+        description="Bien utiliser les feux du vehicule de jour, de nuit et par mauvais temps",
+        description_ar="Bien utiliser les feux du vehicule de jour, de nuit et par mauvais temps",
+        description_fr="Bien utiliser les feux du vehicule de jour, de nuit et par mauvais temps",
+        duration_minutes=35, is_active=True,
+    ).insert()
+    c5 = await Course(
+        auto_school_id=None, category="ch6_premiers_secours",
+        title="Premiers secours routiers", title_ar="Premiers secours routiers", title_fr="Premiers secours routiers",
+        description="Les bons gestes a adopter avant l'arrivee des secours",
+        description_ar="Les bons gestes a adopter avant l'arrivee des secours",
+        description_fr="Les bons gestes a adopter avant l'arrivee des secours",
+        duration_minutes=55, is_active=True,
+    ).insert()
+    c6 = await Course(
+        auto_school_id=None, category="ch7_infractions_sanctions",
+        title="Infractions et sanctions", title_ar="Infractions et sanctions", title_fr="Infractions et sanctions",
+        description="Un resume des principales infractions et de leurs consequences",
+        description_ar="Un resume des principales infractions et de leurs consequences",
+        description_fr="Un resume des principales infractions et de leurs consequences",
+        duration_minutes=50, is_active=True,
+    ).insert()
+    c7 = await Course(
+        auto_school_id=None, category="ch3_croisement_depassement",
+        title="Croisement et depassement", title_ar="Croisement et depassement", title_fr="Croisement et depassement",
+        description="Les bonnes pratiques pour doubler et croiser en toute securite",
+        description_ar="Les bonnes pratiques pour doubler et croiser en toute securite",
+        description_fr="Les bonnes pratiques pour doubler et croiser en toute securite",
+        duration_minutes=48, is_active=True,
+    ).insert()
+
+    await CourseResource(
+        course_id=c3.id, resource_type="pdf", title="Guide arret stationnement",
+        file_path="/uploads/courses/arret-stationnement.pdf",
+        file_mime="application/pdf", is_active=True,
+    ).insert()
+    await CourseResource(
+        course_id=c3.id, resource_type="video", title="Video stationnement",
+        file_path="/uploads/courses/arret-stationnement.mp4",
+        file_mime="video/mp4", is_active=True,
+    ).insert()
+    await CourseResource(
+        course_id=c4.id, resource_type="pdf", title="Guide eclairage",
+        file_path="/uploads/courses/eclairage.pdf",
+        file_mime="application/pdf", is_active=True,
+    ).insert()
+    await CourseResource(
+        course_id=c5.id, resource_type="video", title="Video premiers secours",
+        file_path="/uploads/courses/premiers-secours.mp4",
+        file_mime="video/mp4", is_active=True,
+    ).insert()
+    await CourseResource(
+        course_id=c5.id, resource_type="pdf", title="Fiche premiers secours",
+        file_path="/uploads/courses/premiers-secours.pdf",
+        file_mime="application/pdf", is_active=True,
+    ).insert()
+    await CourseResource(
+        course_id=c6.id, resource_type="pdf", title="Tableau des infractions",
+        file_path="/uploads/courses/infractions.pdf",
+        file_mime="application/pdf", is_active=True,
+    ).insert()
+    await CourseResource(
+        course_id=c7.id, resource_type="video", title="Video depassement",
+        file_path="/uploads/courses/depassement.mp4",
+        file_mime="video/mp4", is_active=True,
+    ).insert()
+
+    c8 = await Course(
+        auto_school_id=None, category="ch6_priorite",
+        title="Priorite et intersections", title_ar="Priorite et intersections", title_fr="Priorite et intersections",
+        description="Apprendre a gerer la priorite dans les carrefours et les ronds-points",
+        description_ar="Apprendre a gerer la priorite dans les carrefours et les ronds-points",
+        description_fr="Apprendre a gerer la priorite dans les carrefours et les ronds-points",
+        duration_minutes=42, is_active=True,
+    ).insert()
+    c9 = await Course(
+        auto_school_id=None, category="ch1_signalisation",
+        title="Panneaux de danger", title_ar="Panneaux de danger", title_fr="Panneaux de danger",
+        description="Reconnaissance rapide des panneaux de danger et reactions attendues",
+        description_ar="Reconnaissance rapide des panneaux de danger et reactions attendues",
+        description_fr="Reconnaissance rapide des panneaux de danger et reactions attendues",
+        duration_minutes=38, is_active=True,
+    ).insert()
+    c10 = await Course(
+        auto_school_id=None, category="ch5_regles_circulation",
+        title="Conduite en ville", title_ar="Conduite en ville", title_fr="Conduite en ville",
+        description="Bonnes pratiques de circulation urbaine, anticipation et partage de la route",
+        description_ar="Bonnes pratiques de circulation urbaine, anticipation et partage de la route",
+        description_fr="Bonnes pratiques de circulation urbaine, anticipation et partage de la route",
+        duration_minutes=46, is_active=True,
+    ).insert()
+    c11 = await Course(
+        auto_school_id=None, category="ch7_infractions_sanctions",
+        title="Permis a points", title_ar="Permis a points", title_fr="Permis a points",
+        description="Comprendre les retraits de points, les sanctions et les cas de suspension",
+        description_ar="Comprendre les retraits de points, les sanctions et les cas de suspension",
+        description_fr="Comprendre les retraits de points, les sanctions et les cas de suspension",
+        duration_minutes=44, is_active=True,
+    ).insert()
+    c12 = await Course(
+        auto_school_id=None, category="ch4_eclairage",
+        title="Conduite de nuit", title_ar="Conduite de nuit", title_fr="Conduite de nuit",
+        description="Adapter sa vitesse et utiliser les feux correctement pendant la conduite nocturne",
+        description_ar="Adapter sa vitesse et utiliser les feux correctement pendant la conduite nocturne",
+        description_fr="Adapter sa vitesse et utiliser les feux correctement pendant la conduite nocturne",
+        duration_minutes=36, is_active=True,
+    ).insert()
+
+    await CourseResource(
+        course_id=c8.id, resource_type="pdf", title="Guide priorite",
+        file_path="/uploads/courses/priorite.pdf",
+        file_mime="application/pdf", is_active=True,
+    ).insert()
+    await CourseResource(
+        course_id=c9.id, resource_type="pdf", title="Panneaux de danger",
+        file_path="/uploads/courses/panneaux-danger.pdf",
+        file_mime="application/pdf", is_active=True,
+    ).insert()
+    await CourseResource(
+        course_id=c10.id, resource_type="video", title="Video conduite en ville",
+        file_path="/uploads/courses/conduite-ville.mp4",
+        file_mime="video/mp4", is_active=True,
+    ).insert()
+    await CourseResource(
+        course_id=c11.id, resource_type="pdf", title="Permis a points",
+        file_path="/uploads/courses/permis-points.pdf",
+        file_mime="application/pdf", is_active=True,
+    ).insert()
+    await CourseResource(
+        course_id=c12.id, resource_type="video", title="Video conduite de nuit",
+        file_path="/uploads/courses/conduite-nuit.mp4",
+        file_mime="video/mp4", is_active=True,
+    ).insert()
+
+    print("Database seeded successfully!")
+    print("  Accounts:")
+    print("  - super@massar.tn / password  (super_admin)")
+    print("  - admin@massar.tn / password  (admin Tunis)")
+    print("  - admin.sfax@massar.tn / password  (admin Sfax)")
+    print("  - ahmed@test.tn / password  (candidate)")
+    print("  - fatma@test.tn / password  (candidate)")
+    print("  - mohamed@test.tn / password  (candidate)")
+    print("  - tunis.candidate003@massar.tn ... tunis.candidate100@massar.tn / password")
+    print("  All seeded courses are visible to all candidates.")
 
 
 if __name__ == "__main__":

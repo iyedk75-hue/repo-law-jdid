@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';import { useAuth } from '@/contexts/AuthContext';import AppLayout from '@/layouts/AppLayout';
 import InputError from '@/components/ui/InputError';
+import Select from '@/components/ui/Select';
 import api from '@/lib/api';
 
 export default function CoursesCreate() {
@@ -50,12 +51,14 @@ export default function CoursesCreate() {
               {/* Category */}
               <div>
                 <label className="mb-2 block text-sm font-semibold text-slate-700">{t('ui.admin_courses.category')}</label>
-                <select name="category" className="form-input-auth" required>
-                  <option value="">{t('ui.admin_courses.select_category')}</option>
-                  {Object.entries(categoryLabels).map(([key, label]) => (
-                    <option key={key} value={key}>{label}</option>
-                  ))}
-                </select>
+                <Select
+                  name="category"
+                  required
+                  options={[
+                    { value: '', label: t('ui.admin_courses.select_category') },
+                    ...Object.entries(categoryLabels).map(([key, label]) => ({ value: key, label })),
+                  ]}
+                />
                 <InputError messages={errors.category} className="mt-2" />
               </div>
 

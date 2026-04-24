@@ -4,11 +4,12 @@ from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.deps import require_admin
+from app.pagination import DEFAULT_PAGE_SIZE
 from app.models.models import ExamSchedule, Notification, User, AutoSchool
 from app.schemas.schemas import ExamCreate, ExamUpdate
 
 router = APIRouter(prefix="/exams", tags=["admin-exams"])
-PER_PAGE = 10
+PER_PAGE = DEFAULT_PAGE_SIZE
 
 
 @router.get("")

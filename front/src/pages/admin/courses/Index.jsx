@@ -5,6 +5,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import AppLayout from '@/layouts/AppLayout';
 import { SkeletonCourseGrid } from '@/components/ui/Skeleton';
 import Pagination from '@/components/ui/Pagination';
+import Select from '@/components/ui/Select';
 import api from '@/lib/api';
 import { DEFAULT_PAGE_SIZE, normalizePageSize } from '@/lib/pagination';
 
@@ -19,6 +20,8 @@ export default function CoursesIndex() {
   const [total, setTotal] = useState(0);
   const [lastPage, setLastPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const page = parseInt(searchParams.get('page') || '1', 10);
   const rawPerPage = parseInt(searchParams.get('per_page') || String(DEFAULT_PAGE_SIZE), 10);
@@ -34,9 +37,13 @@ export default function CoursesIndex() {
     setSearchParams(params, { replace: true });
   }, [perPage, searchParams, setSearchParams]);
 
-  useEffect(() => { if (location.state?.flash) window.history.replaceState({}, ''); }, []);
+  useEffect(() => {
+    if (location.state?.flash) window.history.replaceState({}, '');
+  }, []);
 
   useEffect(() => {
+    if (hasLoaded) setRefreshing(true);
+    else setLoading(true);
     const params = new URLSearchParams();
     if (page > 1) params.set('page', String(page));
     if (perPage !== DEFAULT_PAGE_SIZE) params.set('per_page', String(perPage));
@@ -46,8 +53,13 @@ export default function CoursesIndex() {
       setTotal(data.courses?.total || 0);
       setLastPage(data.courses?.last_page || 1);
       setCategoryLabels(data.categoryLabels || {});
+      setHasLoaded(true);
       setLoading(false);
-    }).catch(() => setLoading(false));
+      setRefreshing(false);
+    }).catch(() => {
+      setLoading(false);
+      setRefreshing(false);
+    });
   }, [page, perPage, category]);
 
   const handleCategoryChange = (cat) => {
@@ -59,13 +71,15 @@ export default function CoursesIndex() {
 
   const handlePageChange = (p) => {
     const params = new URLSearchParams(searchParams);
-    if (p > 1) params.set('page', String(p)); else params.delete('page');
+    if (p > 1) params.set('page', String(p));
+    else params.delete('page');
     setSearchParams(params);
   };
 
   const handlePageSizeChange = (nextSize) => {
     const params = new URLSearchParams(searchParams);
-    if (nextSize !== DEFAULT_PAGE_SIZE) params.set('per_page', String(nextSize)); else params.delete('per_page');
+    if (nextSize !== DEFAULT_PAGE_SIZE) params.set('per_page', String(nextSize));
+    else params.delete('per_page');
     params.delete('page');
     setSearchParams(params);
   };
@@ -93,24 +107,30 @@ export default function CoursesIndex() {
     <AppLayout header={header} flash={flash}>
       <div className="py-10">
         <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
-          {/* Filters */}
           <div className="candidate-toolbar">
             <div className="flex flex-wrap items-center gap-3">
               <label className="text-sm font-semibold text-slate-600">{t('ui.admin_courses.category')}</label>
-              <select className="form-input-auth max-w-xs" value={category} onChange={(e) => handleCategoryChange(e.target.value)}>
-                <option value="">{t('ui.admin_courses.all_categories', 'Toutes les catégories')}</option>
-                {Object.entries(categoryLabels).map(([key, label]) => (
-                  <option key={key} value={key}>{label}</option>
-                ))}
-              </select>
+              <Select
+                className="max-w-xs"
+                value={category}
+                onChange={handleCategoryChange}
+                options={[
+                  { value: '', label: t('ui.admin_courses.all_categories', 'All categories') },
+                  ...Object.entries(categoryLabels).map(([key, label]) => ({ value: key, label })),
+                ]}
+              />
               {category && (
-                <button onClick={() => handleCategoryChange('')} className="btn-ghost">{t('ui.admin_candidates.reset', 'Réinitialiser')}</button>
+                <button onClick={() => handleCategoryChange('')} className="btn-ghost">{t('ui.admin_candidates.reset', 'Reset')}</button>
               )}
             </div>
-            <div className="candidate-count">{total} {t('ui.admin_courses.count_label', 'cours')}</div>
+            <div className="candidate-count">{total} {t('ui.admin_courses.count_label', 'courses')}</div>
           </div>
 
-          {loading ? <SkeletonCourseGrid count={6} /> : courses.length === 0 ? (
+          <div
+            key={`courses-${page}-${perPage}`}
+            className={`pagination-swap space-y-2 transition-opacity duration-200 ${refreshing ? 'opacity-70' : 'opacity-100'}`}
+          >
+            {loading && !hasLoaded ? <SkeletonCourseGrid count={6} /> : courses.length === 0 ? (
             <div className="rounded-[2rem] border border-dashed border-slate-300 bg-white/70 p-10 text-sm text-slate-500">{t('ui.admin_courses.empty')}</div>
           ) : courses.map((course) => (
             <div key={course.id} className="panel">
@@ -124,7 +144,7 @@ export default function CoursesIndex() {
                     <p className="text-xs text-slate-500">
                       {categoryLabels[course.category] || course.category}
                       {course.duration_minutes ? ` • ${course.duration_minutes} ${t('ui.admin_courses.minutes')}` : ''}
-                      {course.has_audio ? ` • 🔊` : ''}
+                      {course.has_audio ? ' • 🔊' : ''}
                     </p>
                     <p className="text-xs text-slate-400">{course.is_active ? t('ui.admin_courses.active') : t('ui.admin_courses.inactive')}</p>
                   </div>
@@ -137,15 +157,14 @@ export default function CoursesIndex() {
             </div>
           ))}
 
-          {/* Pagination */}
-          <Pagination
-            page={page}
-            lastPage={lastPage}
-            onPageChange={handlePageChange}
-            pageSize={perPage}
-            onPageSizeChange={handlePageSizeChange}
-            className="mt-2"
-          />
+            <Pagination
+              page={page}
+              lastPage={lastPage}
+              onPageChange={handlePageChange}
+              pageSize={perPage}
+              onPageSizeChange={handlePageSizeChange}
+            />
+          </div>
         </div>
       </div>
     </AppLayout>

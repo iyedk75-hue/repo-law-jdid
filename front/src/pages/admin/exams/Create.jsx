@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import AppLayout from '@/layouts/AppLayout';
 import InputError from '@/components/ui/InputError';
+import Select from '@/components/ui/Select';
 import api from '@/lib/api';
 
 export default function ExamsCreate() {
@@ -51,14 +52,17 @@ export default function ExamsCreate() {
             <form onSubmit={handleSubmit} className="space-y-6">
               <div>
                 <label className="mb-2 block text-sm font-semibold text-slate-700">{t('ui.admin_exams.candidate')}</label>
-                <select name="user_id" className="form-input-auth" required>
-                  <option value="">{t('ui.admin_exams.select_candidate')}</option>
-                  {candidates.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}{c.has_scheduled ? ` — ${t('ui.admin_exams.already_scheduled')}` : ''}
-                    </option>
-                  ))}
-                </select>
+                <Select
+                  name="user_id"
+                  required
+                  options={[
+                    { value: '', label: t('ui.admin_exams.select_candidate') },
+                    ...candidates.map((candidate) => ({
+                      value: candidate.id,
+                      label: `${candidate.name}${candidate.has_scheduled ? ` - ${t('ui.admin_exams.already_scheduled')}` : ''}`,
+                    })),
+                  ]}
+                />
                 <InputError messages={errors.user_id} className="mt-2" />
               </div>
               <div>

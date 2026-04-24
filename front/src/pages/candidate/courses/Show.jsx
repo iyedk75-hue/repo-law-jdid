@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocale } from '@/contexts/LocaleContext';
 import AppLayout from '@/layouts/AppLayout';
 import { SkeletonDetail } from '@/components/ui/Skeleton';
+import Select from '@/components/ui/Select';
 import PdfCanvasViewer from '@/components/PdfCanvasViewer';
 import api from '@/lib/api';
 
@@ -438,17 +439,18 @@ export default function CoursesShow() {
                             <span className="text-xs font-semibold" style={{ color: '#a16207' }}>
                               {t('ui.classroom.audio_speed')}
                             </span>
-                            <select
-                              className="rounded-lg border px-3 py-1.5 text-xs font-semibold"
-                              style={{ borderColor: 'rgba(214,196,172,0.4)', background: '#fffcf8', color: '#1c1917' }}
+                            <Select
+                              className="w-[7.25rem]"
+                              variant="compact"
                               value={audioRate}
-                              onChange={(e) => handleRateChange(Number(e.target.value))}
-                            >
-                              <option value={1}>1x</option>
-                              <option value={1.25}>1.25x</option>
-                              <option value={1.5}>1.5x</option>
-                              <option value={1.75}>1.75x</option>
-                            </select>
+                              onChange={(nextValue) => handleRateChange(Number(nextValue))}
+                              options={[
+                                { value: 1, label: '1x' },
+                                { value: 1.25, label: '1.25x' },
+                                { value: 1.5, label: '1.5x' },
+                                { value: 1.75, label: '1.75x' },
+                              ]}
+                            />
                           </label>
                         </div>
 

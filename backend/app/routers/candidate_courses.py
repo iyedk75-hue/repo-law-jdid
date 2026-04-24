@@ -1,13 +1,12 @@
 """Candidate courses – list and show."""
 
 from beanie import PydanticObjectId
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException
 
 from app.deps import require_candidate
 from app.models.models import Course, CourseResource, User
 
 router = APIRouter(prefix="/candidate/courses", tags=["candidate-courses"])
-PER_PAGE = 15
 
 CATEGORY_LABELS = {
     "signalisation": "إشارات المرور",
@@ -76,13 +75,12 @@ def _scope_filters(user: User):
 
 
 @router.get("")
-async def index(page: int = Query(1, ge=1),
-                user: User = Depends(require_candidate)):
+async def index(user: User = Depends(require_candidate)):
     if user.status != "active":
         raise HTTPException(status_code=403, detail="account_not_active")
     filters = _scope_filters(user)
     total = await Course.find(*filters).count()
-    rows = await Course.find(*filters).sort(-Course.id).skip((page - 1) * PER_PAGE).limit(PER_PAGE).to_list()
+    rows = await Course.find(*filters).sort(-Course.id).to_list()
 
     return {
         "courses": {
@@ -104,7 +102,7 @@ async def index(page: int = Query(1, ge=1),
                 for c in rows
             ],
             "total": total,
-            "last_page": max(1, -(-total // PER_PAGE)),
+            "last_page": 1,
         },
         "categoryLabels": CATEGORY_LABELS,
     }

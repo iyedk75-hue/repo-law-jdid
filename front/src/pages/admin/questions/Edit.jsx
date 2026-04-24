@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import AppLayout from '@/layouts/AppLayout';
 import InputError from '@/components/ui/InputError';
+import Select from '@/components/ui/Select';
 import api from '@/lib/api';
 
 export default function QuestionsEdit() {
@@ -69,10 +70,15 @@ export default function QuestionsEdit() {
               </div>
               <div>
                 <label className="mb-2 block text-sm font-semibold text-slate-700">{t('ui.admin_questions.chapter')}</label>
-                <select name="category" className="form-input-auth" defaultValue={question.category || ''} required>
-                  <option value="">{t('ui.admin_questions.select_chapter')}</option>
-                  {categories.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}
-                </select>
+                <Select
+                  name="category"
+                  defaultValue={question.category || ''}
+                  required
+                  options={[
+                    { value: '', label: t('ui.admin_questions.select_chapter') },
+                    ...categories.map((c) => ({ value: c.key, label: c.label })),
+                  ]}
+                />
                 <InputError messages={errors.category} className="mt-2" />
               </div>
               <div>
@@ -97,9 +103,12 @@ export default function QuestionsEdit() {
               </div>
               <div>
                 <label className="mb-2 block text-sm font-semibold text-slate-700">{t('ui.admin_questions.correct_answer')}</label>
-                <select name="correct_answer" className="form-input-auth" defaultValue={question.correct_answer} required>
-                  {options.map((o) => <option key={o.option_id} value={o.option_id}>{o.option_id}</option>)}
-                </select>
+                <Select
+                  name="correct_answer"
+                  defaultValue={question.correct_answer}
+                  required
+                  options={options.map((o) => ({ value: o.option_id, label: o.option_id }))}
+                />
                 <InputError messages={errors.correct_answer} className="mt-2" />
               </div>
               <div className="space-y-3">

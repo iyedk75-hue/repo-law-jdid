@@ -6,6 +6,7 @@ import AppLayout from '@/layouts/AppLayout';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import AdminSearchField from '@/components/ui/AdminSearchField';
 import Pagination from '@/components/ui/Pagination';
+import Select from '@/components/ui/Select';
 import api from '@/lib/api';
 import { DEFAULT_PAGE_SIZE, normalizePageSize } from '@/lib/pagination';
 
@@ -32,6 +33,8 @@ export default function CandidatesIndex() {
   const [total, setTotal] = useState(0);
   const [lastPage, setLastPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const search = searchParams.get('q') || '';
   const schoolId = searchParams.get('auto_school_id') || '';
@@ -50,6 +53,8 @@ export default function CandidatesIndex() {
 
   useEffect(() => {
     let cancelled = false;
+    if (hasLoaded) setRefreshing(true);
+    else setLoading(true);
     const params = new URLSearchParams();
     if (search) params.set('q', search);
     if (schoolId) params.set('auto_school_id', schoolId);
@@ -63,8 +68,15 @@ export default function CandidatesIndex() {
       setSchoolQuota(data.schoolQuota || null);
       setTotal(data.candidates?.total || data.total || 0);
       setLastPage(data.candidates?.last_page || 1);
+      setHasLoaded(true);
       setLoading(false);
-    }).catch(() => { if (!cancelled) setLoading(false); });
+      setRefreshing(false);
+    }).catch(() => {
+      if (!cancelled) {
+        setLoading(false);
+        setRefreshing(false);
+      }
+    });
     return () => { cancelled = true; };
   }, [search, schoolId, page, perPage]);
 
@@ -150,10 +162,25 @@ export default function CandidatesIndex() {
               {isSuperAdmin && schools.length > 0 && (
                 <div className="flex flex-wrap items-center gap-3">
                   <label htmlFor="auto_school_id" className="text-sm font-semibold text-slate-600">{t('ui.admin_candidates.school')}</label>
-                  <select id="auto_school_id" name="auto_school_id" className="form-input-auth max-w-xs" defaultValue={schoolId} onChange={(e) => { e.target.form.requestSubmit(); }}>
-                    <option value="">{t('ui.admin_candidates.all_schools')}</option>
-                    {schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                  </select>
+                  <Select
+                    id="auto_school_id"
+                    name="auto_school_id"
+                    className="max-w-xs"
+                    value={schoolId}
+                    onChange={(nextValue, __, meta) => {
+                      const formData = meta.form ? new FormData(meta.form) : null;
+                      const params = new URLSearchParams();
+                      const qValue = String(formData?.get('q') || '').trim();
+                      if (qValue) params.set('q', qValue);
+                      if (nextValue) params.set('auto_school_id', nextValue);
+                      if (perPage !== DEFAULT_PAGE_SIZE) params.set('per_page', String(perPage));
+                      setSearchParams(params);
+                    }}
+                    options={[
+                      { value: '', label: t('ui.admin_candidates.all_schools') },
+                      ...schools.map((s) => ({ value: s.id, label: s.name })),
+                    ]}
+                  />
                 </div>
               )}
               <AdminSearchField
@@ -168,70 +195,74 @@ export default function CandidatesIndex() {
             <div className="candidate-count">{total} {t('ui.admin_candidates.count_label')}</div>
           </div>
 
-          <section className="candidate-list">
-            {loading ? (
-              <SkeletonList rows={5} />
-            ) : candidates.length === 0 ? (
-              <div className="rounded-[2rem] border border-dashed border-slate-300 bg-white/70 p-10 text-sm text-slate-500">
-                <p className="text-sm font-semibold text-slate-700">{t('ui.admin_candidates.empty')}</p>
-              </div>
-            ) : candidates.map((candidate) => {
-              const statusLabel = (candidate.status || 'active') === 'active' ? t('ui.admin_candidates.status_active') : t('ui.admin_candidates.status_inactive');
-              return (
-                <article key={candidate.id} className="candidate-row">
-                  <div className="candidate-row-main">
-                    <div className="candidate-avatar candidate-avatar-lg">
-                      {candidate.profile_avatar_url
-                        ? (
-                          <img
-                            src={candidate.profile_avatar_url}
-                            alt={candidate.name}
-                            className="h-full w-full object-cover cursor-pointer"
-                            onClick={() => setLightboxUrl(candidate.profile_avatar_url)}
-                            title={t('ui.admin_candidates.view_photo') || 'View photo'}
-                          />
-                        )
-                        : candidate.name?.charAt(0)?.toUpperCase()}
-                    </div>
-                    <div className="candidate-identity">
-                      <div className="candidate-name">
-                        <h3>{candidate.name}</h3>
-                        <span className={`status-pill status-pill-${(candidate.status || 'active') === 'active' ? 'emerald' : 'slate'}`}>{statusLabel}</span>
+          <div
+            key={`candidates-${page}-${perPage}`}
+            className={`pagination-swap space-y-4 transition-opacity duration-200 ${refreshing ? 'opacity-70' : 'opacity-100'}`}
+          >
+            <section className="candidate-list">
+              {loading && !hasLoaded ? (
+                <SkeletonList rows={5} />
+              ) : candidates.length === 0 ? (
+                <div className="rounded-[2rem] border border-dashed border-slate-300 bg-white/70 p-10 text-sm text-slate-500">
+                  <p className="text-sm font-semibold text-slate-700">{t('ui.admin_candidates.empty')}</p>
+                </div>
+              ) : candidates.map((candidate) => {
+                const statusLabel = (candidate.status || 'active') === 'active' ? t('ui.admin_candidates.status_active') : t('ui.admin_candidates.status_inactive');
+                return (
+                  <article key={candidate.id} className="candidate-row">
+                    <div className="candidate-row-main">
+                      <div className="candidate-avatar candidate-avatar-lg">
+                        {candidate.profile_avatar_url
+                          ? (
+                            <img
+                              src={candidate.profile_avatar_url}
+                              alt={candidate.name}
+                              className="h-full w-full object-cover cursor-pointer"
+                              onClick={() => setLightboxUrl(candidate.profile_avatar_url)}
+                              title={t('ui.admin_candidates.view_photo') || 'View photo'}
+                            />
+                          )
+                          : candidate.name?.charAt(0)?.toUpperCase()}
                       </div>
-                      <p className="candidate-meta">
-                        <span>{candidate.email}</span>
-                        {candidate.phone && <span> &bull; {candidate.phone}</span>}
-                      </p>
-                      <p className="candidate-sub">
-                        {candidate.auto_school_name && <span className="font-semibold text-orange-600">{candidate.auto_school_name}</span>}
-                      </p>
+                      <div className="candidate-identity">
+                        <div className="candidate-name">
+                          <h3>{candidate.name}</h3>
+                          <span className={`status-pill status-pill-${(candidate.status || 'active') === 'active' ? 'emerald' : 'slate'}`}>{statusLabel}</span>
+                        </div>
+                        <p className="candidate-meta">
+                          <span>{candidate.email}</span>
+                          {candidate.phone && <span> &bull; {candidate.phone}</span>}
+                        </p>
+                        <p className="candidate-sub">
+                          {candidate.auto_school_name && <span className="font-semibold text-orange-600">{candidate.auto_school_name}</span>}
+                        </p>
+                      </div>
                     </div>
-                  </div>
-                  <div className="candidate-row-actions">
-                    <Link to={`${adminBasePath}/candidates/${candidate.id}`} className="btn-ghost">{t('ui.admin_candidates.view')}</Link>
-                    <Link to={`${adminBasePath}/candidates/${candidate.id}/edit`} className="btn-neutral">{t('ui.admin_candidates.edit')}</Link>
-                    {isSuperAdmin && (
-                      <button onClick={() => handleForceLogout(candidate.id)} className="btn-warning" title={t('ui.admin_candidates.force_logout')}>{t('ui.admin_candidates.force_logout')}</button>
-                    )}
-                    {isSuperAdmin && ((candidate.status || 'active') === 'active' ? (
-                      <button onClick={() => handleDeactivate(candidate.id)} className="btn-danger">{t('ui.admin_candidates.deactivate')}</button>
-                    ) : (
-                      <button onClick={() => handleActivate(candidate.id)} className="btn-success">{t('ui.admin_candidates.activate')}</button>
-                    ))}
-                  </div>
-                </article>
-              );
-            })}
-          </section>
+                    <div className="candidate-row-actions">
+                      <Link to={`${adminBasePath}/candidates/${candidate.id}`} className="btn-ghost">{t('ui.admin_candidates.view')}</Link>
+                      <Link to={`${adminBasePath}/candidates/${candidate.id}/edit`} className="btn-neutral">{t('ui.admin_candidates.edit')}</Link>
+                      {isSuperAdmin && (
+                        <button onClick={() => handleForceLogout(candidate.id)} className="btn-warning" title={t('ui.admin_candidates.force_logout')}>{t('ui.admin_candidates.force_logout')}</button>
+                      )}
+                      {isSuperAdmin && ((candidate.status || 'active') === 'active' ? (
+                        <button onClick={() => handleDeactivate(candidate.id)} className="btn-danger">{t('ui.admin_candidates.deactivate')}</button>
+                      ) : (
+                        <button onClick={() => handleActivate(candidate.id)} className="btn-success">{t('ui.admin_candidates.activate')}</button>
+                      ))}
+                    </div>
+                  </article>
+                );
+              })}
+            </section>
 
-          <Pagination
-            page={page}
-            lastPage={lastPage}
-            onPageChange={handlePageChange}
-            pageSize={perPage}
-            onPageSizeChange={handlePageSizeChange}
-            className="mt-4"
-          />
+            <Pagination
+              page={page}
+              lastPage={lastPage}
+              onPageChange={handlePageChange}
+              pageSize={perPage}
+              onPageSizeChange={handlePageSizeChange}
+            />
+          </div>
         </div>
       </div>
       {lightboxUrl && (

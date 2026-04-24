@@ -9,14 +9,14 @@ from fastapi import APIRouter, Depends, HTTPException, Form, Query, UploadFile, 
 
 from app.deps import require_admin, hash_password, clear_user_sessions
 from app.datetime_utils import utc_iso
-from app.pagination import normalize_per_page
+from app.pagination import DEFAULT_PAGE_SIZE, normalize_per_page
 from app.models.models import AutoSchool, ExamSchedule, LoginLog, QuizSession, User
 from app.schemas.schemas import UserOut
 
 UPLOAD_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "uploads", "avatars")
 
 router = APIRouter(prefix="/candidates", tags=["admin-candidates"])
-PER_PAGE = 10
+PER_PAGE = DEFAULT_PAGE_SIZE
 
 
 def _scope_filter(user: User):

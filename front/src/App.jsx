@@ -92,7 +92,7 @@ function CandidateQuizLock({ children }) {
   const { isAuthenticated, isCandidate, authReady } = useAuth();
   const location = useLocation();
   const [quizLockState, setQuizLockState] = useState({ path: '', hasActiveQuiz: false });
-  const currentPath = `${location.pathname}${location.search}`;
+  const currentPath = location.pathname;
   const shouldCheck = authReady && isAuthenticated && isCandidate && location.pathname !== '/quiz';
 
   useEffect(() => {
@@ -119,9 +119,9 @@ function CandidateQuizLock({ children }) {
     return () => { cancelled = true; };
   }, [currentPath, shouldCheck]);
 
-  if (!authReady) return <Loader />;
+  if (!authReady) return <Loader showOrbit={false} />;
   if (!isAuthenticated || !isCandidate || location.pathname === '/quiz') return children;
-  if (quizLockState.path !== currentPath) return <Loader />;
+  if (quizLockState.path !== currentPath) return <Loader showOrbit={false} />;
   if (quizLockState.hasActiveQuiz) return <Navigate to="/quiz" replace />;
   return children;
 }
@@ -192,7 +192,7 @@ function RouteScrollReset() {
       window.cancelAnimationFrame(frameId);
       window.clearTimeout(timeoutId);
     };
-  }, [location.pathname, location.search]);
+  }, [location.pathname]);
 
   return null;
 }

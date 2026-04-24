@@ -6,6 +6,7 @@ import AppLayout from '@/layouts/AppLayout';
 import { SkeletonTable } from '@/components/ui/Skeleton';
 import AdminSearchField from '@/components/ui/AdminSearchField';
 import Pagination from '@/components/ui/Pagination';
+import Select from '@/components/ui/Select';
 import api from '@/lib/api';
 import { parseApiDate } from '@/lib/datetime';
 import { DEFAULT_PAGE_SIZE, normalizePageSize } from '@/lib/pagination';
@@ -19,6 +20,8 @@ export default function LogsIndex() {
   const [total, setTotal] = useState(0);
   const [lastPage, setLastPage] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [hasLoaded, setHasLoaded] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
 
   const search = searchParams.get('q') || '';
   const role = searchParams.get('role') || '';
@@ -37,6 +40,8 @@ export default function LogsIndex() {
   }, [perPage, searchParams, setSearchParams]);
 
   useEffect(() => {
+    if (hasLoaded) setRefreshing(true);
+    else setLoading(true);
     const params = new URLSearchParams();
     if (search) params.set('q', search);
     if (role) params.set('role', role);
@@ -49,8 +54,13 @@ export default function LogsIndex() {
       setTotal(data.logs?.total || 0);
       setLastPage(data.logs?.last_page || 1);
       setSchools(data.schools || []);
+      setHasLoaded(true);
       setLoading(false);
-    }).catch(() => setLoading(false));
+      setRefreshing(false);
+    }).catch(() => {
+      setLoading(false);
+      setRefreshing(false);
+    });
   }, [search, role, schoolId, page, perPage]);
 
   const handleSearch = (e) => {
@@ -116,20 +126,54 @@ export default function LogsIndex() {
             <form onSubmit={handleSearch} className="candidate-search">
               <div className="flex flex-wrap items-center gap-3">
                 <label htmlFor="filter_role" className="text-sm font-semibold text-slate-600">{t('ui.admin_logs.filter_role')}</label>
-                <select id="filter_role" name="role" className="form-input-auth max-w-xs" defaultValue={role} onChange={(e) => { e.target.form.requestSubmit(); }}>
-                  <option value="">{t('ui.admin_logs.all_roles')}</option>
-                  <option value="super_admin">{t('ui.admin_logs.role_super_admin')}</option>
-                  <option value="admin">{t('ui.admin_logs.role_admin')}</option>
-                  <option value="candidate">{t('ui.admin_logs.role_candidate')}</option>
-                </select>
+                <Select
+                  id="filter_role"
+                  name="role"
+                  className="max-w-xs"
+                  value={role}
+                  onChange={(nextValue, __, meta) => {
+                    const formData = meta.form ? new FormData(meta.form) : null;
+                    const params = new URLSearchParams();
+                    const qValue = String(formData?.get('q') || '').trim();
+                    const schoolValue = String(formData?.get('auto_school_id') || schoolId);
+                    if (qValue) params.set('q', qValue);
+                    if (nextValue) params.set('role', nextValue);
+                    if (schoolValue) params.set('auto_school_id', schoolValue);
+                    if (perPage !== DEFAULT_PAGE_SIZE) params.set('per_page', String(perPage));
+                    setSearchParams(params);
+                  }}
+                  options={[
+                    { value: '', label: t('ui.admin_logs.all_roles') },
+                    { value: 'super_admin', label: t('ui.admin_logs.role_super_admin') },
+                    { value: 'admin', label: t('ui.admin_logs.role_admin') },
+                    { value: 'candidate', label: t('ui.admin_logs.role_candidate') },
+                  ]}
+                />
               </div>
               {schools.length > 0 && (
                 <div className="flex flex-wrap items-center gap-3">
                   <label htmlFor="filter_school" className="text-sm font-semibold text-slate-600">{t('ui.admin_logs.filter_school')}</label>
-                  <select id="filter_school" name="auto_school_id" className="form-input-auth max-w-xs" defaultValue={schoolId} onChange={(e) => { e.target.form.requestSubmit(); }}>
-                    <option value="">{t('ui.admin_logs.all_schools')}</option>
-                    {schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-                  </select>
+                  <Select
+                    id="filter_school"
+                    name="auto_school_id"
+                    className="max-w-xs"
+                    value={schoolId}
+                    onChange={(nextValue, __, meta) => {
+                      const formData = meta.form ? new FormData(meta.form) : null;
+                      const params = new URLSearchParams();
+                      const qValue = String(formData?.get('q') || '').trim();
+                      const roleValue = String(formData?.get('role') || role);
+                      if (qValue) params.set('q', qValue);
+                      if (roleValue) params.set('role', roleValue);
+                      if (nextValue) params.set('auto_school_id', nextValue);
+                      if (perPage !== DEFAULT_PAGE_SIZE) params.set('per_page', String(perPage));
+                      setSearchParams(params);
+                    }}
+                    options={[
+                      { value: '', label: t('ui.admin_logs.all_schools') },
+                      ...schools.map((s) => ({ value: s.id, label: s.name })),
+                    ]}
+                  />
                 </div>
               )}
               <AdminSearchField
@@ -144,14 +188,17 @@ export default function LogsIndex() {
             <div className="candidate-count">{total} {t('ui.admin_logs.count_label')}</div>
           </div>
 
-          {loading ? (
-            <SkeletonTable rows={6} cols={5} />
-          ) : logs.length === 0 ? (
-            <div className="rounded-[2rem] border border-dashed border-slate-300 bg-white/70 p-10 text-sm text-slate-500">
-              {t('ui.admin_logs.empty')}
-            </div>
-          ) : (
-            <>
+          <div
+            key={`logs-${page}-${perPage}`}
+            className={`pagination-swap space-y-6 transition-opacity duration-200 ${refreshing ? 'opacity-70' : 'opacity-100'}`}
+          >
+            {loading && !hasLoaded ? (
+              <SkeletonTable rows={6} cols={5} />
+            ) : logs.length === 0 ? (
+              <div className="rounded-[2rem] border border-dashed border-slate-300 bg-white/70 p-10 text-sm text-slate-500">
+                {t('ui.admin_logs.empty')}
+              </div>
+            ) : (
               <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
                 <table className="w-full text-sm">
                   <thead>
@@ -195,17 +242,16 @@ export default function LogsIndex() {
                   </tbody>
                 </table>
               </div>
+            )}
 
-              <Pagination
-                page={page}
-                lastPage={lastPage}
-                onPageChange={handlePageChange}
-                pageSize={perPage}
-                onPageSizeChange={handlePageSizeChange}
-                className="mt-6"
-              />
-            </>
-          )}
+            <Pagination
+              page={page}
+              lastPage={lastPage}
+              onPageChange={handlePageChange}
+              pageSize={perPage}
+              onPageSizeChange={handlePageSizeChange}
+            />
+          </div>
         </div>
       </div>
     </AppLayout>

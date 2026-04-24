@@ -8,7 +8,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.deps import require_candidate
 from app.datetime_utils import utc_iso
-from app.pagination import normalize_per_page
+from app.pagination import DEFAULT_PAGE_SIZE, normalize_per_page
 from app.models.models import (
     AppSettings,
     Course,
@@ -21,7 +21,7 @@ from app.models.models import (
 )
 
 router = APIRouter(prefix="/candidate", tags=["candidate"])
-PER_PAGE = 10
+PER_PAGE = DEFAULT_PAGE_SIZE
 
 CATEGORY_LABELS = {
     "ch1_signalisation": "Chapitre 1 - علامات واشارات الطريق",
@@ -32,6 +32,9 @@ CATEGORY_LABELS = {
     "ch6_premiers_secours": "Chapitre 6 - الإسعافات الأولية",
     "ch6_priorite": "Chapitre 6 - الأولوية",
     "ch7_infractions_sanctions": "Chapitre 7 - المخالفات والعقوبات",
+    "ch8_eco_conduite": "Chapitre 8 - Eco conduite",
+    "ch9_entretien_vehicule": "Chapitre 9 - Entretien vehicule",
+    "ch10_conditions_climatiques": "Chapitre 10 - Conditions climatiques",
 }
 
 def _question_filters(user: User):
@@ -131,7 +134,8 @@ async def dashboard(user: User = Depends(require_candidate)):
 
 # ─────────────────── Quiz: state endpoint (GET) ───────────────────
 @router.get("/quiz")
-async def quiz_state(chapter: str = "", user: User = Depends(require_candidate)):
+async def quiz_state(chapter: str = "",
+                     user: User = Depends(require_candidate)):
     if user.status != "active":
         raise HTTPException(status_code=403, detail="account_not_active")
     # 1. Check for in-progress session
@@ -234,8 +238,23 @@ async def _build_chapters_response(user: User, selected_chapter: str):
             "is_final_exam": True,
         }
 
+    final_exam_item = available.pop("final_exam", None)
+    order_map = {key: index for index, key in enumerate(CATEGORY_LABELS.keys(), start=1)}
+    chapters_list = [{"key": key, **value} for key, value in available.items()]
+    chapters_list.sort(key=lambda item: (order_map.get(item["key"], 10_000), item["key"]))
+    total = len(chapters_list)
+    all_available = {item["key"]: {k: v for k, v in item.items() if k != "key"} for item in chapters_list}
+    if final_exam_item:
+        all_available["final_exam"] = final_exam_item
+
     return {
-        "availableChapters": available,
+        "availableChapters": all_available,
+        "chapters": {
+            "total": total,
+            "page": 1,
+            "per_page": total,
+            "last_page": 1,
+        },
         "selectedChapter": selected_chapter,
         "timer_seconds": timer_seconds if timer_seconds > 0 else None,
     }

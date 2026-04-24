@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import InputError from '@/components/ui/InputError';
+import Select from '@/components/ui/Select';
 
 export default function CandidateForm({
   candidate = {},
@@ -59,11 +60,15 @@ export default function CandidateForm({
 
       <div>
         <label className="mb-2 block text-sm font-semibold text-slate-700">{t('ui.admin_candidates.gender')}</label>
-        <select name="gender" className="form-input-auth" defaultValue={candidate.gender || ''}>
-          <option value="">{t('ui.admin_candidates.gender_placeholder')}</option>
-          <option value="male">{t('ui.admin_candidates.gender_male')}</option>
-          <option value="female">{t('ui.admin_candidates.gender_female')}</option>
-        </select>
+        <Select
+          name="gender"
+          defaultValue={candidate.gender || ''}
+          options={[
+            { value: '', label: t('ui.admin_candidates.gender_placeholder') },
+            { value: 'male', label: t('ui.admin_candidates.gender_male') },
+            { value: 'female', label: t('ui.admin_candidates.gender_female') },
+          ]}
+        />
         <InputError messages={errors.gender} className="mt-2" />
       </div>
 
@@ -78,16 +83,17 @@ export default function CandidateForm({
       <div>
         <label className="mb-2 block text-sm font-semibold text-slate-700">{t('ui.admin_candidates.school')}</label>
         {canChooseSchool ? (
-          <select
+          <Select
             name="auto_school_id"
-            className="form-input-auth"
             defaultValue={candidate.auto_school_id || (schools.length === 1 ? schools[0].id : '')}
-            onChange={(e) => onSchoolChange?.(e.target.value)}
+            onChange={(nextValue) => onSchoolChange?.(nextValue)}
             required
-          >
-            {schools.length === 0 && <option value="">{t('ui.admin_candidates.no_school')}</option>}
-            {schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-          </select>
+            options={
+              schools.length === 0
+                ? [{ value: '', label: t('ui.admin_candidates.no_school') }]
+                : schools.map((s) => ({ value: s.id, label: s.name }))
+            }
+          />
         ) : (
           <div className="form-input-auth flex items-center bg-slate-50 text-slate-600">
             {schools[0]?.name || t('ui.admin_candidates.unassigned_school')}

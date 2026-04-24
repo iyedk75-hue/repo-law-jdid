@@ -4,11 +4,12 @@ from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.deps import require_super_admin, hash_password, clear_user_sessions
+from app.pagination import DEFAULT_PAGE_SIZE
 from app.models.models import AutoSchool, User
 from app.schemas.schemas import SchoolAdminCreate, SchoolAdminUpdate
 
 router = APIRouter(prefix="/auto-schools/{school_id}/admins", tags=["admin-school-admins"])
-PER_PAGE = 15
+PER_PAGE = DEFAULT_PAGE_SIZE
 
 
 async def _get_school(school_id: str) -> AutoSchool:

@@ -3,10 +3,11 @@ import { useTranslation } from 'react-i18next';
 import { Alert, Snackbar } from '@mui/material';
 import { useAuth } from '@/contexts/AuthContext';
 import AppLayout from '@/layouts/AppLayout';
+import Select from '@/components/ui/Select';
 import api from '@/lib/api';
 
 const profileCardClass = 'rounded-[32px] border border-white/80 bg-[#fcfbff] px-6 py-7 shadow-[0_18px_48px_rgba(148,163,184,0.14)] sm:px-8 sm:py-8';
-const profileFieldClass = 'mt-2 block w-full rounded-2xl border border-[#e8e8f4] bg-[#f3f2fb] px-4 py-3 text-sm text-slate-700 outline-none transition placeholder:text-slate-400 focus:border-[#3b82f6] focus:bg-white focus:ring-4 focus:ring-[#3b82f6]/10';
+const profileFieldClass = 'mt-2 block w-full rounded-2xl border border-[#e8e8f4] bg-[#f3f2fb] px-4 py-3 text-sm text-slate-700 shadow-[0_10px_22px_rgba(148,163,184,0.08)] outline-none transition-all duration-200 placeholder:text-slate-400 hover:-translate-y-0.5 hover:border-[#d9def7] hover:shadow-[0_16px_30px_rgba(59,130,246,0.10)] focus:-translate-y-0.5 focus:border-[#3b82f6] focus:bg-white focus:shadow-[0_18px_34px_rgba(59,130,246,0.14)] focus:ring-4 focus:ring-[#3b82f6]/10';
 const profileSubmitClass = 'inline-flex w-full items-center justify-center rounded-full bg-gradient-to-r from-[#3b82f6] to-[#2563eb] px-6 py-3.5 text-sm font-semibold text-white shadow-[0_14px_28px_rgba(37,99,235,0.28)] transition hover:-translate-y-0.5 hover:shadow-[0_18px_34px_rgba(37,99,235,0.34)] disabled:cursor-not-allowed disabled:opacity-70';
 
 function getFirstErrorMessage(errors) {
@@ -449,11 +450,17 @@ function UpdateProfileForm({ user, initialProfile, onSuccess, onError, onWarning
         </div>
         <div>
           <label className="block text-sm font-medium text-slate-600">{t('ui.admin_candidates.gender', 'Genre')}</label>
-          <select name="gender" value={gender} onChange={(e) => handleGenderChange(e.target.value)} className={profileFieldClass}>
-            <option value="">-</option>
-            <option value="male">{t('ui.admin_candidates.gender_male', 'Homme')}</option>
-            <option value="female">{t('ui.admin_candidates.gender_female', 'Femme')}</option>
-          </select>
+          <Select
+            name="gender"
+            value={gender}
+            onChange={handleGenderChange}
+            className="profile-select-field mt-2"
+            options={[
+              { value: '', label: '— Choisir —' },
+              { value: 'male', label: t('ui.admin_candidates.gender_male', 'Homme') },
+              { value: 'female', label: t('ui.admin_candidates.gender_female', 'Femme') },
+            ]}
+          />
         </div>
         <div className="pt-2">
           <button type="submit" disabled={processing} className={profileSubmitClass}>{t('ui.common.save')}</button>

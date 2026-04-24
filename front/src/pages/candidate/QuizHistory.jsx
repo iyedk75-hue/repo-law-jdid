@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import AppLayout from '@/layouts/AppLayout';
 import Pagination from '@/components/ui/Pagination';
+import Loader from '@/components/ui/Loader';
 import api from '@/lib/api';
 import { parseApiDate } from '@/lib/datetime';
 import { DEFAULT_PAGE_SIZE, normalizePageSize } from '@/lib/pagination';
@@ -9,6 +10,8 @@ import { DEFAULT_PAGE_SIZE, normalizePageSize } from '@/lib/pagination';
 export default function QuizHistory() {
   const [searchParams, setSearchParams] = useSearchParams();
   const [data, setData] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const page = parseInt(searchParams.get('page') || '1', 10);
   const rawPerPage = parseInt(searchParams.get('per_page') || String(DEFAULT_PAGE_SIZE), 10);
   const perPage = normalizePageSize(rawPerPage);
@@ -23,10 +26,17 @@ export default function QuizHistory() {
   }, [perPage, searchParams, setSearchParams]);
 
   useEffect(() => {
+    if (data) setRefreshing(true);
+    else setLoading(true);
     const params = new URLSearchParams();
     if (page > 1) params.set('page', String(page));
     if (perPage !== DEFAULT_PAGE_SIZE) params.set('per_page', String(perPage));
-    api.get(`/candidate/quiz/history?${params}`).then(setData);
+    api.get(`/candidate/quiz/history?${params}`)
+      .then(setData)
+      .finally(() => {
+        setLoading(false);
+        setRefreshing(false);
+      });
   }, [page, perPage]);
 
   const handlePageChange = (nextPage) => {
@@ -58,12 +68,10 @@ export default function QuizHistory() {
     </div>
   );
 
-  if (!data) {
+  if (loading && !data) {
     return (
       <AppLayout header={header} headerClassName="page-header-plain">
-        <div className="flex items-center justify-center py-24">
-          <div className="h-9 w-9 animate-spin rounded-full border-[3px] border-[#d97706] border-t-transparent" />
-        </div>
+        <Loader variant="inline" showOrbit={false} />
       </AppLayout>
     );
   }
@@ -161,7 +169,11 @@ export default function QuizHistory() {
           )}
 
           {/* ── Session history list ── */}
-          {sessions.length > 0 ? (
+          <div
+            key={`quiz-history-${page}-${perPage}`}
+            className={`pagination-swap space-y-4 transition-opacity duration-200 ${refreshing ? 'opacity-70' : 'opacity-100'}`}
+          >
+            {sessions.length > 0 ? (
             <section className="space-y-4">
               {sessions.map((s, i) => {
                 const pct = s.total_questions > 0 ? Math.round((s.score / s.total_questions) * 100) : 0;
@@ -211,14 +223,15 @@ export default function QuizHistory() {
           )}
 
           {/* ── Pagination ── */}
-          <Pagination
-            page={page}
-            lastPage={lastPage}
-            onPageChange={handlePageChange}
-            pageSize={perPage}
-            onPageSizeChange={handlePageSizeChange}
-            className="cand-enter cand-d3"
-          />
+            <Pagination
+              page={page}
+              lastPage={lastPage}
+              onPageChange={handlePageChange}
+              pageSize={perPage}
+              onPageSizeChange={handlePageSizeChange}
+              className="cand-enter cand-d3"
+            />
+          </div>
         </div>
       </div>
     </AppLayout>

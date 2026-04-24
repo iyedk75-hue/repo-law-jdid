@@ -10,20 +10,17 @@ export default function CoursesIndex() {
   const { t } = useTranslation();
   const { locale } = useLocale();
   const [courses, setCourses] = useState([]);
-  const [page, setPage] = useState(1);
-  const [lastPage, setLastPage] = useState(1);
   const [categoryLabels, setCategoryLabels] = useState({});
   const [blocked, setBlocked] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     setLoading(true);
-    api.get(`/candidate/courses?page=${page}`).then((data) => {
+    api.get('/candidate/courses').then((data) => {
       setCourses(data.courses?.data ?? data.courses ?? []);
-      setLastPage(data.courses?.last_page ?? 1);
       setCategoryLabels(data.categoryLabels ?? {});
     }).catch((err) => { if (err.status === 403) setBlocked(true); }).finally(() => setLoading(false));
-  }, [page]);
+  }, []);
 
   const header = (
     <div className="cand-hero-bg candidate-page-hero cand-enter cand-d1 rounded-[2rem] px-8 py-10 text-center">
@@ -71,7 +68,7 @@ export default function CoursesIndex() {
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
 
           {/* Course grid */}
-          <section className="grid gap-8 sm:grid-cols-2 xl:grid-cols-3">
+          <section className="grid gap-8 overflow-visible pt-2 sm:grid-cols-2 xl:grid-cols-3">
             {loading ? <SkeletonCourseGrid count={6} /> : courses.length > 0 ? courses.map((course, idx) => {
               const categoryLabel = categoryLabels[course.category] ?? course.category?.replace(/_/g, ' ');
               const localizedTitle = locale === 'ar'
@@ -82,7 +79,8 @@ export default function CoursesIndex() {
                 : (course.description_fr || course.description);
 
               return (
-                <article key={course.id} className={`cand-course-card cand-lift cand-enter cand-d${Math.min(idx + 1, 9)}`}>
+                <div key={course.id} className={`cand-enter cand-d${Math.min(idx + 1, 9)}`}>
+                  <article className="cand-course-card cand-lift overflow-hidden">
                   {/* Banner */}
                   <div
                     className="cand-course-banner"
@@ -99,11 +97,11 @@ export default function CoursesIndex() {
                   </div>
 
                   {/* Body */}
-                  <div className="space-y-3 px-5 py-4">
+                  <div className="flex flex-1 flex-col space-y-3 px-5 py-4">
                     <p className="line-clamp-2 text-sm leading-relaxed" style={{ color: '#78716c' }}>
                       {localizedDescription || t('ui.classroom.default_description')}
                     </p>
-                    <div className="flex items-center gap-3 text-xs font-semibold" style={{ color: '#a16207' }}>
+                    <div className="mt-auto flex items-center gap-3 text-xs font-semibold" style={{ color: '#a16207' }}>
                       <span className="flex items-center gap-1">
                         <svg className="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>
                         {course.duration_minutes ? `${course.duration_minutes} min` : t('ui.classroom.free_duration')}
@@ -118,11 +116,12 @@ export default function CoursesIndex() {
                   </div>
 
                   {/* Footer */}
-                  <div className="flex items-center justify-between border-t px-5 py-3" style={{ borderColor: 'rgba(214,196,172,0.25)' }}>
+                  <div className="mt-auto flex items-center justify-between border-t px-5 py-3" style={{ borderColor: 'rgba(214,196,172,0.25)' }}>
                     <Link to={`/quiz?chapter=${course.category}`} className="cand-btn cand-btn-ghost text-xs">{t('ui.classroom.take_quiz')}</Link>
                     <Link to={`/courses/${course.id}`} className="cand-btn cand-btn-primary text-xs">{t('ui.classroom.open')}</Link>
                   </div>
-                </article>
+                  </article>
+                </div>
               );
             }) : (
               <div className="cand-enter cand-d1 flex flex-col items-center justify-center rounded-[2rem] border-2 border-dashed px-10 py-14 text-center sm:col-span-2 xl:col-span-3" style={{ borderColor: 'rgba(214,196,172,0.5)', background: '#fffcf8' }}>
@@ -133,22 +132,6 @@ export default function CoursesIndex() {
               </div>
             )}
           </section>
-
-          {/* Pagination */}
-          {lastPage > 1 && (
-            <nav className="cand-enter cand-d5 mt-10 flex items-center justify-center gap-2">
-              {Array.from({ length: lastPage }, (_, i) => i + 1).map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => setPage(p)}
-                  className={`cand-page-btn ${p === page ? 'cand-page-btn-active' : ''}`}
-                >
-                  {p}
-                </button>
-              ))}
-            </nav>
-          )}
         </div>
       </div>
     </AppLayout>

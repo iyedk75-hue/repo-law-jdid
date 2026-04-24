@@ -7,11 +7,11 @@ from fastapi import APIRouter, Depends, Query
 
 from app.deps import require_super_admin
 from app.datetime_utils import utc_iso
-from app.pagination import normalize_per_page
+from app.pagination import DEFAULT_PAGE_SIZE, normalize_per_page
 from app.models.models import AutoSchool, LoginLog, User
 
 router = APIRouter(prefix="/logs", tags=["admin-logs"])
-PER_PAGE = 10
+PER_PAGE = DEFAULT_PAGE_SIZE
 
 
 @router.get("")

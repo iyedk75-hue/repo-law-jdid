@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import AppLayout from '@/layouts/AppLayout';
 import InputError from '@/components/ui/InputError';
+import Select from '@/components/ui/Select';
 import api from '@/lib/api';
 
 export default function CoursesEdit() {
@@ -89,12 +90,15 @@ export default function CoursesEdit() {
               {/* Category */}
               <div>
                 <label className="mb-2 block text-sm font-semibold text-slate-700">{t('ui.admin_courses.category')}</label>
-                <select name="category" className="form-input-auth" defaultValue={course.category} required>
-                  <option value="">{t('ui.admin_courses.select_category')}</option>
-                  {Object.entries(categoryLabels).map(([key, label]) => (
-                    <option key={key} value={key}>{label}</option>
-                  ))}
-                </select>
+                <Select
+                  name="category"
+                  defaultValue={course.category}
+                  required
+                  options={[
+                    { value: '', label: t('ui.admin_courses.select_category') },
+                    ...Object.entries(categoryLabels).map(([key, label]) => ({ value: key, label })),
+                  ]}
+                />
                 <InputError messages={errors.category} className="mt-2" />
               </div>
 
@@ -202,11 +206,14 @@ export default function CoursesEdit() {
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-medium text-slate-600">{t('ui.admin_courses.resource_type')}</label>
-                  <select name="resource_type" className="form-input-auth">
-                    <option value="pdf">PDF</option>
-                    <option value="video">{t('ui.admin_courses.type_video')}</option>
-                    <option value="audio">{t('ui.admin_courses.type_audio')}</option>
-                  </select>
+                  <Select
+                    name="resource_type"
+                    options={[
+                      { value: 'pdf', label: 'PDF' },
+                      { value: 'video', label: t('ui.admin_courses.type_video') },
+                      { value: 'audio', label: t('ui.admin_courses.type_audio') },
+                    ]}
+                  />
                 </div>
               </div>
               <div>

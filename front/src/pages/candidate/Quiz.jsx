@@ -5,6 +5,7 @@ import { Alert, Snackbar } from '@mui/material';
 import AppLayout from '@/layouts/AppLayout';
 import ConfirmPopup from '@/components/ui/ConfirmPopup';
 import InputError from '@/components/ui/InputError';
+import Loader from '@/components/ui/Loader';
 import api from '@/lib/api';
 
 const CHAPTER_DISPLAY_ORDER = {
@@ -16,6 +17,9 @@ const CHAPTER_DISPLAY_ORDER = {
   ch6_premiers_secours: 6,
   ch6_priorite: 7,
   ch7_infractions_sanctions: 8,
+  ch8_eco_conduite: 9,
+  ch9_entretien_vehicule: 10,
+  ch10_conditions_climatiques: 11,
   final_exam: 999,
 };
 
@@ -42,9 +46,13 @@ export default function Quiz() {
   const [snackbar, setSnackbar] = useState({ open: false, severity: 'info', message: '' });
   const [selectedOption, setSelectedOption] = useState('');
   const [isCompleting, setIsCompleting] = useState(false);
+  const [isRouteLoading, setIsRouteLoading] = useState(false);
   const audioRef = useRef(null);
+  const chaptersGridRef = useRef(null);
   const [scrolledDown, setScrolledDown] = useState(false);
   const completionTimeoutRef = useRef(null);
+  const [chaptersGridMinHeight, setChaptersGridMinHeight] = useState(null);
+  const hasLoadedQuizRef = useRef(false);
 
   // Timer state — per-question countdown
   const [timeLeft, setTimeLeft] = useState(null); // seconds remaining, null = no timer
@@ -56,6 +64,42 @@ export default function Quiz() {
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
+
+  const syncChaptersGridHeight = useCallback(() => {
+    const node = chaptersGridRef.current;
+    if (!node) return;
+    const nextHeight = Math.ceil(node.getBoundingClientRect().height);
+    if (!nextHeight) return;
+    setChaptersGridMinHeight((prev) => (prev === nextHeight ? prev : nextHeight));
+  }, []);
+
+  useEffect(() => {
+    if (state !== 'chapters') return;
+    const node = chaptersGridRef.current;
+    if (!node) return;
+
+    let frameId = null;
+    const updateHeight = () => {
+      if (frameId) cancelAnimationFrame(frameId);
+      frameId = requestAnimationFrame(syncChaptersGridHeight);
+    };
+
+    updateHeight();
+
+    if (typeof ResizeObserver === 'undefined') {
+      return () => {
+        if (frameId) cancelAnimationFrame(frameId);
+      };
+    }
+
+    const observer = new ResizeObserver(updateHeight);
+    observer.observe(node);
+
+    return () => {
+      if (frameId) cancelAnimationFrame(frameId);
+      observer.disconnect();
+    };
+  }, [state, chapters, syncChaptersGridHeight]);
 
   const handleScrollToggle = () => {
     if (scrolledDown) {
@@ -167,9 +211,32 @@ export default function Quiz() {
   }, [clearCompletionTimeout, clearTimer, startQuestionTimer]);
 
   useEffect(() => {
-    api.get(`/candidate/quiz${chapterParam ? `?chapter=${chapterParam}` : ''}`)
-      .then(applyData)
-      .catch((err) => { if (err.status === 403) setState('blocked'); });
+    let cancelled = false;
+    const params = new URLSearchParams();
+    if (chapterParam) params.set('chapter', chapterParam);
+
+    if (hasLoadedQuizRef.current) {
+      setIsRouteLoading(true);
+    }
+
+    api.get(`/candidate/quiz?${params}`)
+      .then((data) => {
+        if (cancelled) return;
+        applyData(data);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        if (err.status === 403) setState('blocked');
+      })
+      .finally(() => {
+        if (cancelled) return;
+        hasLoadedQuizRef.current = true;
+        setIsRouteLoading(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [chapterParam, applyData]);
 
   // Cleanup timer on unmount
@@ -208,6 +275,7 @@ export default function Quiz() {
   const startQuiz = async (chapterKey) => {
     setProcessing(true);
     setErrors({});
+    setIsRouteLoading(true);
     clearTimer(); // Reset timer for new session
     try {
       const data = await api.post('/candidate/quiz/start', { chapter: chapterKey });
@@ -215,6 +283,7 @@ export default function Quiz() {
     } catch (err) {
       if (err.errors) setErrors(err.errors);
     } finally {
+      setIsRouteLoading(false);
       setProcessing(false);
     }
   };
@@ -289,6 +358,7 @@ export default function Quiz() {
     setShowCancelConfirm(false);
     setProcessing(true);
     setErrors({});
+    setIsRouteLoading(true);
     try {
       const data = await api.post('/candidate/quiz/cancel');
       applyData(data);
@@ -303,16 +373,19 @@ export default function Quiz() {
         setErrors({ general: [t('ui.candidate_dashboard.cancel_quiz_failed')] });
       }
     } finally {
+      setIsRouteLoading(false);
       setProcessing(false);
     }
   };
 
   const returnToQuizMenu = async () => {
     setProcessing(true);
+    setIsRouteLoading(true);
     try {
       const data = await api.get('/candidate/quiz');
       applyData(data);
     } finally {
+      setIsRouteLoading(false);
       setProcessing(false);
     }
   };
@@ -330,6 +403,8 @@ export default function Quiz() {
   const progressAnswered = progress ? Math.min(progress.answered, progress.total) : 0;
   const progressCurrentQuestion = progress ? Math.min(progress.answered + 1, progress.total) : 0;
   const progressPercent = progress?.total ? (progressAnswered / progress.total) * 100 : 0;
+  const quizViewKey = `quiz-view-${state}-${chapterParam}-${session?.id ?? 'no-session'}-${completedSession?.id ?? 'no-completed'}`;
+  const quizContentWidthClass = state === 'chapters' ? 'max-w-7xl' : 'max-w-4xl';
 
   const header = (
     <div className="cand-hero-bg candidate-page-hero quiz-page-hero cand-enter cand-d1 rounded-[2rem] px-8 py-10 text-center">
@@ -342,14 +417,8 @@ export default function Quiz() {
   );
 
   /* ── Loading ── */
-  if (state === 'loading') {
-    return (
-      <AppLayout header={header} headerClassName="page-header-plain">
-        <div className="flex items-center justify-center py-24">
-          <div className="h-9 w-9 animate-spin rounded-full border-4 border-amber-500 border-t-transparent" />
-        </div>
-      </AppLayout>
-    );
+  if (state === 'loading' || isRouteLoading) {
+    return <Loader message={t('ui.common.loading', 'Loading...')} showOrbit={false} />;
   }
 
   /* ── Blocked ── */
@@ -405,8 +474,11 @@ export default function Quiz() {
         onConfirm={cancelQuiz}
         onCancel={() => setShowCancelConfirm(false)}
       />
-      <div className="candidate-page-content-start pb-10">
-        <div className="mx-auto max-w-4xl space-y-8 px-4 sm:px-6 lg:px-8">
+      <div
+        key={quizViewKey}
+        className="candidate-page-content-start pagination-swap pb-10"
+      >
+        <div className={`mx-auto ${quizContentWidthClass} space-y-8 px-4 sm:px-6 lg:px-8`}>
 
           {/* ── Completed Session ── */}
           {state === 'completed' && completedSession && (
@@ -586,8 +658,8 @@ export default function Quiz() {
                           </svg>
                         </span>
                       </label>
-                    );
-                  })}
+                        );
+                      })}
                   <InputError messages={errors.general} className="mt-2" />
                 </div>
 
@@ -618,21 +690,25 @@ export default function Quiz() {
               <div className="space-y-8">
                 <InputError messages={errors.chapter} className="mt-3" />
 
-                {/* Regular chapters grid */}
-                <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
-                  {regularChapters.map((ch) => {
-                    const isSelected = selectedChapter === ch.key;
-                    return (
+                <div
+                  className="overflow-visible pt-2 transition-[min-height] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+                  style={chaptersGridMinHeight ? { minHeight: chaptersGridMinHeight } : undefined}
+                >
+                  <div ref={chaptersGridRef} className="pagination-swap">
+                    <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+                      {regularChapters.map((ch) => {
+                        const isSelected = selectedChapter === ch.key;
+                        return (
                       <div key={ch.key}
-                           className={`cand-card cand-lift overflow-hidden ${isSelected ? 'ring-2 ring-[#c2410c]/40' : ''}`}>
+                           className={`cand-course-card cand-lift overflow-hidden ${isSelected ? 'ring-2 ring-[#c2410c]/40' : ''}`}>
                         {/* Banner */}
-                        <div className="cand-course-banner min-h-[9rem]"
+                        <div className="cand-course-banner min-h-[10rem]"
                              style={ch.cover_image_url
                                ? { backgroundImage: `linear-gradient(145deg, rgba(28,23,16,0.55), rgba(194,65,12,0.4)), url('${ch.cover_image_url}')`, backgroundSize: 'cover', backgroundPosition: 'center' }
                                : undefined}>
                           <p className="text-[0.65rem] font-bold uppercase tracking-[0.25em] text-white/65">فصل</p>
-                          <h4 className="mt-2 text-lg font-extrabold leading-snug">{ch.label}</h4>
-                          <p className="mt-2 max-w-xs text-xs leading-5 text-white/75">
+                          <h4 className="mt-2 line-clamp-2 text-lg font-extrabold leading-snug">{ch.label}</h4>
+                          <p className="mt-2 line-clamp-2 max-w-xs text-xs leading-5 text-white/75">
                             {ch.sample_question || 'أسئلة مخصصة لهذا الفصل.'}
                           </p>
                           {!ch.cover_image_url && ch.visual?.icon && (
@@ -643,7 +719,7 @@ export default function Quiz() {
                         </div>
 
                         {/* Info */}
-                        <div className="space-y-4 p-5">
+                        <div className="flex flex-1 flex-col space-y-4 p-5">
                           <div className="flex items-center justify-between text-xs font-semibold uppercase tracking-widest text-[#78716c]">
                             <span>{ch.count} {ch.count > 1 ? 'أسئلة' : 'سؤال'}</span>
                             {isSelected && (
@@ -651,7 +727,7 @@ export default function Quiz() {
                             )}
                           </div>
 
-                          <div className="flex items-center justify-between rounded-xl border border-[#d6c4ac]/25 bg-[#fef7ee] px-4 py-3 text-sm">
+                          <div className="flex min-h-[5.5rem] items-center justify-between rounded-xl border border-[#d6c4ac]/25 bg-[#fef7ee] px-4 py-3 text-sm">
                             <div>
                               <p className="font-bold text-[#1c1917]">
                                 {ch.average_percentage !== null && ch.average_percentage !== undefined ? `${ch.average_percentage}%` : 'لا توجد محاولات'}
@@ -663,7 +739,7 @@ export default function Quiz() {
                             )}
                           </div>
 
-                          <div className="flex flex-wrap gap-2.5">
+                          <div className="mt-auto flex flex-wrap gap-2.5">
                             <Link to={`/quiz?chapter=${ch.key}`}
                                   className="cand-btn cand-btn-ghost text-xs"
                                   onClick={() => setSelectedChapter(ch.key)}>
@@ -678,9 +754,11 @@ export default function Quiz() {
                       </div>
                     );
                   })}
-                </div>
+                    </div>
 
                 {/* ── Final Exam ── */}
+                  </div>
+                </div>
                 {finalExam && (
                   <div className="cand-card-dark cand-grain cand-enter cand-d3 overflow-hidden rounded-[2rem]">
                     {/* Gradient accent strip */}

@@ -5,10 +5,11 @@ from fastapi import APIRouter, Depends, Query
 
 from app.deps import require_candidate
 from app.datetime_utils import utc_iso
+from app.pagination import DEFAULT_PAGE_SIZE
 from app.models.models import Notification, User
 
 router = APIRouter(prefix="/candidate/notifications", tags=["candidate-notifications"])
-PER_PAGE = 20
+PER_PAGE = DEFAULT_PAGE_SIZE
 
 
 @router.get("")

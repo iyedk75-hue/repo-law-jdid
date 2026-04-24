@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import AppLayout from '@/layouts/AppLayout';
 import { SkeletonTable } from '@/components/ui/Skeleton';
+import Select from '@/components/ui/Select';
 import api from '@/lib/api';
 
 const STATUS_COLORS = {
@@ -114,7 +115,7 @@ export default function ExamsIndex() {
   };
 
   const formatSelectedDate = () => {
-    const [y, m, d] = selectedDate.split('-');
+    const [, m, d] = selectedDate.split('-');
     return `${MONTH_NAMES[parseInt(m) - 1]} ${parseInt(d)}`;
   };
 
@@ -138,11 +139,20 @@ export default function ExamsIndex() {
           {isSuperAdmin && schools.length > 0 && (
             <form className="flex flex-wrap items-center gap-3">
               <label className="text-sm font-semibold text-slate-600">{t('ui.admin_candidates.school')}</label>
-              <select name="auto_school_id" className="form-input-auth max-w-xs" defaultValue={schoolId}
-                onChange={(e) => { const p = new URLSearchParams(); if (e.target.value) p.set('auto_school_id', e.target.value); setSearchParams(p); }}>
-                <option value="">{t('ui.admin_candidates.all_schools')}</option>
-                {schools.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-              </select>
+              <Select
+                name="auto_school_id"
+                className="max-w-xs"
+                value={schoolId}
+                onChange={(nextValue) => {
+                  const p = new URLSearchParams();
+                  if (nextValue) p.set('auto_school_id', nextValue);
+                  setSearchParams(p);
+                }}
+                options={[
+                  { value: '', label: t('ui.admin_candidates.all_schools') },
+                  ...schools.map((s) => ({ value: s.id, label: s.name })),
+                ]}
+              />
             </form>
           )}
 

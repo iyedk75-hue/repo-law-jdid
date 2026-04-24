@@ -8,8 +8,9 @@ import { Car } from 'lucide-react';
  *   - screen: full-screen centered (auth bootstrap, page transitions)
  *   - inline: fits inside its parent container
  * @param {string} message - optional loading text
+ * @param {boolean} showOrbit - whether to show the orbit ring around the car logo
  */
-export default function Loader({ variant = 'screen', message }) {
+export default function Loader({ variant = 'screen', message, showOrbit = true }) {
   const isScreen = variant === 'screen';
 
   return (
@@ -22,10 +23,11 @@ export default function Loader({ variant = 'screen', message }) {
             <div className="w-2 h-2 bg-white rounded-full"></div>
           </div>
         </div>
-        {/* Orbit ring */}
-        <div className="loader-orbit">
-          <div className="loader-orbit-dot"></div>
-        </div>
+        {showOrbit && (
+          <div className="loader-orbit">
+            <div className="loader-orbit-dot"></div>
+          </div>
+        )}
       </div>
 
       {/* Progress dots */}
