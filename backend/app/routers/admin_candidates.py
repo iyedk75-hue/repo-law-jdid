@@ -32,6 +32,21 @@ def _normalized_max_candidates(value: int | None) -> int:
     return value or 0
 
 
+def _digits_only(value: str) -> str:
+    return re.sub(r"\D+", "", value or "")
+
+
+def _phone_search_pattern(raw_query: str):
+    digits = _digits_only(raw_query)
+    if not digits:
+        return None
+
+    # Allow matching stored phone numbers even when they contain spaces,
+    # dashes, parentheses, or a country-code prefix.
+    parts = [re.escape(digit) for digit in digits]
+    return re.compile(rf"(?:\+?\d[\s().-]*)*{r'[\s().-]*'.join(parts)}", re.IGNORECASE)
+
+
 @router.get("")
 async def index(
     q: str = "", auto_school_id: str | None = None,
@@ -44,7 +59,13 @@ async def index(
     q = q.strip()
     if q:
         pattern = re.compile(re.escape(q), re.IGNORECASE)
-        filters.append({"$or": [{"name": {"$regex": pattern}}, {"email": {"$regex": pattern}}]})
+        phone_pattern = _phone_search_pattern(q)
+        search_filters = [{"name": {"$regex": pattern}}, {"email": {"$regex": pattern}}]
+        if phone_pattern:
+            search_filters.append({"phone": {"$regex": phone_pattern}})
+        else:
+            search_filters.append({"phone": {"$regex": pattern}})
+        filters.append({"$or": search_filters})
     if auto_school_id:
         try:
             filters.append(User.auto_school_id == PydanticObjectId(auto_school_id))
@@ -303,6 +324,7 @@ async def update(
     auto_school_id: str | None = Form(None),
     gender: str = Form(""), status: str = Form(""),
     password: str = Form(""),
+    remove_profile_photo: str = Form(""),
     profile_photo: UploadFile | None = File(None),
     user: User = Depends(require_admin),
 ):
@@ -315,7 +337,9 @@ async def update(
         if len(password) < 8:
             raise HTTPException(status_code=422, detail={"errors": {"password": ["Password must be at least 8 characters"]}})
         candidate.password_hash = hash_password(password)
-    if profile_photo and profile_photo.filename:
+    if remove_profile_photo in ("1", "true"):
+        candidate.profile_avatar_url = None
+    elif profile_photo and profile_photo.filename:
         allowed = {"image/jpeg", "image/png", "image/webp"}
         if profile_photo.content_type in allowed:
             os.makedirs(UPLOAD_DIR, exist_ok=True)

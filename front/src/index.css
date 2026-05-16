@@ -1152,19 +1152,32 @@ select.form-input-auth option {
   min-height: 0;
   padding: 0.75rem 1rem 0.75rem 1rem;
   border-radius: 1rem;
-  background: linear-gradient(180deg, rgba(243, 242, 251, 1), rgba(255, 255, 255, 0.98));
-  border-color: #e8e8f4;
-  color: #334155;
+  background: #ffffff;
+  border-color: rgba(251, 146, 60, 0.12);
+  color: #431407;
+  box-shadow: 0 8px 18px rgba(234, 88, 12, 0.05);
+}
+
+.select-shell.profile-select-field .select-control:hover {
+  border-color: rgba(234, 88, 12, 0.2);
+  box-shadow: 0 12px 24px rgba(234, 88, 12, 0.08);
+}
+
+.select-shell.profile-select-field .select-control:focus-visible {
+  border-color: rgba(234, 88, 12, 0.42);
+  box-shadow: 0 0 0 4px rgba(253, 186, 116, 0.1), 0 14px 28px rgba(234, 88, 12, 0.1);
 }
 
 .select-shell.profile-select-field .select-value {
   font-size: 0.875rem;
-  font-weight: 400;
+  font-weight: 500;
 }
 
 .select-shell.profile-select-field .select-icon {
   width: 2.25rem;
   height: 2.25rem;
+  background: linear-gradient(135deg, rgba(255, 237, 213, 0.98), rgba(255, 247, 237, 0.94));
+  color: #ea580c;
 }
 
 /* ── Candidate cards ── */
@@ -1173,6 +1186,12 @@ select.form-input-auth option {
 .candidate-toolbar { @apply flex flex-col gap-4; }
 .candidate-search { @apply w-full lg:flex-1; }
 .candidate-search > * + * { @apply mt-3; }
+.candidate-search-main { @apply flex flex-wrap items-center gap-3; }
+.candidate-search-main .admin-search-shell {
+  flex: 0 1 500px;
+  max-width: 100%;
+}
+.candidate-search-main .btn-ghost { @apply shrink-0; }
 @keyframes admin-search-pop {
   0% {
     opacity: 0;
@@ -1194,10 +1213,10 @@ select.form-input-auth option {
   transform-origin: center;
 }
 .admin-search-field {
-  @apply relative flex w-full items-center rounded-[1.75rem] px-4 py-4 text-slate-600 shadow-sm transition;
+  @apply relative flex w-full items-center rounded-[1.75rem] px-4 py-2.5 text-slate-600 shadow-sm transition;
   border: 1px solid rgba(37, 99, 235, 0.16);
   background: #ffffff;
-  min-height: 4.25rem;
+  min-height: 3.5rem;
   transition-duration: 180ms;
   transition-property: transform, box-shadow, border-color, background-color;
 }
@@ -1209,35 +1228,53 @@ select.form-input-auth option {
 }
 .admin-search-icon { @apply h-5 w-5 shrink-0; color: #2563eb; }
 .admin-search-field input {
-  @apply min-w-0 flex-1 bg-transparent pe-2 ps-3 text-base font-semibold text-slate-700 placeholder:font-semibold placeholder:text-slate-400 focus:outline-none;
+  @apply min-w-0 flex-1 bg-transparent pe-2 ps-3 text-base font-normal text-slate-700 placeholder:font-normal placeholder:text-slate-400 focus:outline-none;
 }
 .admin-search-underline {
   @apply pointer-events-none absolute bottom-3 left-1/2 h-0.5 -translate-x-1/2 rounded-full;
   background: linear-gradient(135deg, #2563eb, #1e3a8a);
-  width: min(52%, 280px);
+  width: min(44%, 220px);
   transition: width 180ms ease, opacity 180ms ease;
 }
 .admin-search-field:focus-within .admin-search-underline {
-  width: min(60%, 320px);
+  width: min(52%, 260px);
 }
-.candidate-list { @apply flex flex-col gap-4; }
-.candidate-row { @apply flex flex-col gap-4 rounded-[1.75rem] border border-slate-200/70 bg-white/85 p-5 shadow-lg transition-all duration-300; }
-.candidate-row:hover { transform: translateY(-2px); box-shadow: 0 20px 50px rgba(15,23,42,0.12); }
-.candidate-row-main { @apply flex items-start gap-5 sm:items-center; }
+.candidate-list { @apply flex flex-col gap-3; }
+.candidate-row { @apply flex flex-col gap-3 rounded-[1.5rem] border border-slate-200/70 bg-white/85 p-4 shadow-lg transition-all duration-300; }
+.candidate-row:hover { transform: translateY(-1px); box-shadow: 0 16px 36px rgba(15,23,42,0.1); }
+.candidate-row-main { @apply flex items-start gap-4 sm:items-center; }
 .candidate-avatar { @apply flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl text-lg font-extrabold text-white; background: linear-gradient(140deg, rgba(15,23,42,0.95), rgba(37,99,235,0.9)); }
-.candidate-avatar-lg { @apply h-32 w-32 rounded-[2rem] text-3xl; box-shadow: 0 18px 40px rgba(15,23,42,0.14); }
+.candidate-avatar-lg { @apply h-20 w-20 rounded-[1.35rem] text-xl; box-shadow: 0 12px 24px rgba(15,23,42,0.12); }
+.candidate-identity h3 { @apply text-lg font-semibold leading-tight text-slate-900; }
+.candidate-name { @apply flex flex-wrap items-center gap-2; }
+.candidate-meta { @apply mt-1 text-sm text-slate-700; }
+.candidate-sub { @apply mt-1 text-sm leading-snug; }
+.candidate-row .status-pill { @apply px-2.5 py-1 text-[11px]; letter-spacing: 0.16em; }
+.candidate-row-actions { @apply flex flex-wrap items-center gap-2; }
+.candidate-row-actions .btn-ghost,
+.candidate-row-actions .btn-neutral,
+.candidate-row-actions .btn-warning,
+.candidate-row-actions .btn-danger,
+.candidate-row-actions .btn-success { @apply px-4 py-2 text-sm; }
 
 @media (min-width: 1024px) {
   .candidate-toolbar { @apply flex-row items-center justify-between; }
-  .candidate-row { @apply grid items-center gap-6; grid-template-columns: minmax(320px, 1.2fr) auto; }
+  .candidate-row { @apply grid items-center gap-4; grid-template-columns: minmax(280px, 1.2fr) auto; }
   .candidate-row-actions { @apply justify-end; }
 }
 
 @media (max-width: 640px) {
-  .admin-search-field { @apply px-3 py-3.5; min-height: 3.75rem; }
+  .candidate-search-main { @apply items-stretch; }
+  .candidate-search-main .admin-search-shell { flex-basis: 100%; }
+  .admin-search-field { @apply px-3 py-2.5; min-height: 3.5rem; }
   .admin-search-field input { @apply text-sm; }
   .admin-search-underline { width: min(58%, 220px); }
   .admin-search-field:focus-within .admin-search-underline { width: min(66%, 240px); }
+  .candidate-row { @apply p-3.5; }
+  .candidate-row-main { @apply gap-3; }
+  .candidate-avatar-lg { @apply h-16 w-16 rounded-[1rem] text-lg; }
+  .candidate-identity h3 { @apply text-base; }
+  .candidate-meta, .candidate-sub { @apply text-xs; }
 }
 
 @media (prefers-reduced-motion: reduce) {

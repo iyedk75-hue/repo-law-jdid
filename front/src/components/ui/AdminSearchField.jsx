@@ -2,10 +2,12 @@ import { Search } from 'lucide-react';
 
 export default function AdminSearchField({
   name = 'q',
+  value,
   defaultValue = '',
   placeholder = '',
   submitLabel = 'Search',
   autoComplete = 'off',
+  onChange,
 }) {
   return (
     <div className="admin-search-shell">
@@ -14,9 +16,11 @@ export default function AdminSearchField({
         <input
           type="text"
           name={name}
-          defaultValue={defaultValue}
+          value={value}
+          defaultValue={value === undefined ? defaultValue : undefined}
           placeholder={placeholder}
           autoComplete={autoComplete}
+          onChange={onChange}
         />
         <span aria-hidden="true" className="admin-search-underline" />
       </div>

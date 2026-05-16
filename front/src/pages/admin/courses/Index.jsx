@@ -3,6 +3,7 @@ import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import AppLayout from '@/layouts/AppLayout';
+import AdminHero from '@/components/ui/AdminHero';
 import { SkeletonCourseGrid } from '@/components/ui/Skeleton';
 import Pagination from '@/components/ui/Pagination';
 import Select from '@/components/ui/Select';
@@ -92,21 +93,25 @@ export default function CoursesIndex() {
     setFlash({ status: t('ui.flash.course_deleted') });
   };
 
-  const header = (
-    <div className="flex flex-wrap items-start justify-between gap-4">
-      <div className="space-y-2">
-        <p className="kicker">{t('ui.admin_courses.kicker')}</p>
-        <h2 className="text-4xl font-extrabold tracking-tight text-slate-950">{t('ui.admin_courses.index_title')}</h2>
-        <p className="text-sm text-slate-600">{t('ui.admin_courses.index_intro')}</p>
-      </div>
-      <Link to={`${adminBasePath}/courses/create`} className="btn-admin-entry">{t('ui.admin_courses.add')}</Link>
-    </div>
-  );
-
   return (
-    <AppLayout header={header} flash={flash}>
-      <div className="py-10">
-        <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
+    <AppLayout flash={flash}>
+      <div className="admin-pro-shell">
+        <div className="admin-pro-wrap">
+          <AdminHero
+            kicker={t('ui.admin_courses.kicker')}
+            title={t('ui.admin_courses.index_title')}
+            intro={t('ui.admin_courses.index_intro')}
+            className="!px-8 !py-9 sm:!py-10"
+            contentClassName="gap-5"
+            textClassName="space-y-2.5"
+            titleClassName="text-3xl sm:text-4xl"
+            introClassName="max-w-2xl text-[0.92rem]"
+            sideContent={(
+              <Link to={`${adminBasePath}/courses/create`} className="btn-admin-entry">
+                {t('ui.admin_courses.add')}
+              </Link>
+            )}
+          />
           <div className="candidate-toolbar">
             <div className="flex flex-wrap items-center gap-3">
               <label className="text-sm font-semibold text-slate-600">{t('ui.admin_courses.category')}</label>

@@ -3,6 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import AppLayout from '@/layouts/AppLayout';
+import AdminHero from '@/components/ui/AdminHero';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import api from '@/lib/api';
 
@@ -47,21 +48,25 @@ export default function AutoSchoolsIndex() {
     }
   };
 
-  const header = (
-    <div className="flex flex-wrap items-start justify-between gap-4">
-      <div className="space-y-2">
-        <p className="kicker">{t('ui.nav.auto_schools')}</p>
-        <h2 className="text-4xl font-extrabold tracking-tight text-slate-950">{t('ui.admin_auto_schools.index_title')}</h2>
-        <p className="text-sm text-slate-600">{t('ui.admin_auto_schools.index_intro')}</p>
-      </div>
-      <Link to={`${adminBasePath}/auto-schools/create`} className="btn-admin-entry">{t('ui.admin_auto_schools.add')}</Link>
-    </div>
-  );
-
   return (
-    <AppLayout header={header} flash={flash}>
-      <div className="py-10">
-        <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
+    <AppLayout flash={flash}>
+      <div className="admin-pro-shell">
+        <div className="admin-pro-wrap">
+          <AdminHero
+            kicker={t('ui.nav.auto_schools')}
+            title={t('ui.admin_auto_schools.index_title')}
+            intro={t('ui.admin_auto_schools.index_intro')}
+            className="!px-8 !py-9 sm:!py-10"
+            contentClassName="gap-5"
+            textClassName="space-y-2.5"
+            titleClassName="text-3xl sm:text-4xl"
+            introClassName="max-w-2xl text-[0.92rem]"
+            sideContent={(
+              <Link to={`${adminBasePath}/auto-schools/create`} className="btn-admin-entry">
+                {t('ui.admin_auto_schools.add')}
+              </Link>
+            )}
+          />
           {loading ? <SkeletonList rows={4} /> : schools.length === 0 ? (
             <div className="rounded-[2rem] border border-dashed border-slate-300 bg-white/70 p-10 text-sm text-slate-500">{t('ui.admin_auto_schools.empty')}</div>
           ) : schools.map((school) => {

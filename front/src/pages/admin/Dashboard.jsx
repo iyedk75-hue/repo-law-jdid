@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import AppLayout from '@/layouts/AppLayout';
+import AdminHero from '@/components/ui/AdminHero';
 import { SkeletonDashboard } from '@/components/ui/Skeleton';
 import { parseApiDate, hasExplicitTime } from '@/lib/datetime';
 import api from '@/lib/api';
@@ -112,9 +113,9 @@ function ExamCard({ exam, locale, actionTo, actionLabel }) {
   );
 }
 
-function PerformanceCard({ monthlyData = [0,0,0,0,0,0], monthLabels = MONTH_LABELS }) {
+function PerformanceCard({ monthlyData = [0, 0, 0, 0, 0, 0], monthLabels = MONTH_LABELS }) {
   const maxVal = Math.max(...monthlyData, 1);
-  const chartValues = monthlyData.map(v => Math.round((v / maxVal) * 99));
+  const chartValues = monthlyData.map((v) => Math.round((v / maxVal) * 99));
   const currentCount = monthlyData[monthlyData.length - 1] ?? 0;
 
   return (
@@ -251,23 +252,11 @@ export default function AdminDashboard() {
     <AppLayout>
       <div className="admin-pro-shell">
         <div className="admin-pro-wrap">
-
-          {/* ═══ Hero Section ═══ */}
-          <section className="cand-hero-bg relative px-8 py-12 sm:px-12 sm:py-16 cand-enter cand-d1">
-            <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
-              <div className="absolute -top-24 start-1/4 h-72 w-72 rounded-full bg-amber-300/20 blur-3xl" />
-              <div className="absolute -bottom-16 end-1/6 h-56 w-56 rounded-full bg-orange-400/15 blur-3xl" />
-            </div>
-            <div className="relative flex flex-col gap-6 sm:flex-row sm:items-center sm:justify-between">
-              <div className="max-w-xl space-y-3">
-                <p className="cand-overline">{t('ui.admin_dashboard.kicker')}</p>
-                <h2 className="cand-display text-4xl sm:text-5xl">
-                  {t('ui.admin_dashboard.title')}
-                </h2>
-                <p className="text-sm leading-relaxed" style={{ color: '#a8a29e' }}>
-                  {t('ui.admin_dashboard.intro')}
-                </p>
-              </div>
+          <AdminHero
+            kicker={t('ui.admin_dashboard.kicker')}
+            title={t('ui.admin_dashboard.title')}
+            intro={t('ui.admin_dashboard.intro')}
+            sideContent={(
               <div className="admin-pro-school-badge flex items-center gap-3 rounded-2xl border border-stone-200/60 bg-white/70 px-5 py-3 shadow-sm backdrop-blur-sm">
                 <svg className="h-8 w-8 text-stone-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
@@ -275,15 +264,15 @@ export default function AdminDashboard() {
                 </svg>
                 <div>
                   <p className="cand-overline" style={{ fontSize: '0.6rem' }}>
-                    {isSuperAdmin ? 'SUPER ADMIN' : 'AUTO-ÉCOLE'}
+                    {isSuperAdmin ? 'SUPER ADMIN' : 'AUTO-ECOLE'}
                   </p>
                   <p className="text-sm font-bold text-stone-800">
                     {isSuperAdmin ? (user?.name || 'Super Admin') : (data?.schoolName || t('ui.admin_dashboard.unassigned_school'))}
                   </p>
                 </div>
               </div>
-            </div>
-          </section>
+            )}
+          />
 
           <section className="admin-pro-top-grid">
             <div className="admin-pro-metrics">
@@ -309,7 +298,7 @@ export default function AdminDashboard() {
               )}
             </div>
             <PerformanceCard
-              monthlyData={data?.registrationsByMonth ?? [0,0,0,0,0,0]}
+              monthlyData={data?.registrationsByMonth ?? [0, 0, 0, 0, 0, 0]}
               monthLabels={data?.registrationMonthLabels ?? MONTH_LABELS}
             />
           </section>

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 import AppLayout from '@/layouts/AppLayout';
+import AdminHero from '@/components/ui/AdminHero';
 import api from '@/lib/api';
 
 export default function Settings() {
@@ -32,28 +33,45 @@ export default function Settings() {
     }
   };
 
-  const header = (
-    <div className="space-y-4">
-      <p className="kicker">{t('ui.settings.kicker')}</p>
-      <h2 className="text-4xl font-extrabold tracking-tight text-slate-950">{t('ui.settings.title')}</h2>
-      <p className="max-w-2xl text-base leading-7 text-slate-600">{t('ui.settings.subtitle')}</p>
-    </div>
-  );
-
   if (loading) {
     return (
-      <AppLayout header={header}>
-        <div className="flex items-center justify-center py-20">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-orange-500 border-t-transparent" />
+      <AppLayout>
+        <div className="admin-pro-shell">
+          <div className="admin-pro-wrap">
+            <AdminHero
+              kicker={t('ui.settings.kicker')}
+              title={t('ui.settings.title')}
+              intro={t('ui.settings.subtitle')}
+              className="!px-8 !py-9 sm:!py-10"
+              contentClassName="gap-5"
+              textClassName="space-y-2.5"
+              titleClassName="text-3xl sm:text-4xl"
+              introClassName="max-w-2xl text-[0.92rem]"
+            />
+            <div className="flex items-center justify-center py-20">
+              <div className="h-8 w-8 animate-spin rounded-full border-4 border-orange-500 border-t-transparent" />
+            </div>
+          </div>
         </div>
       </AppLayout>
     );
   }
 
   return (
-    <AppLayout header={header}>
-      <div className="py-10">
-        <div className="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8">
+    <AppLayout>
+      <div className="admin-pro-shell">
+        <div className="admin-pro-wrap">
+          <AdminHero
+            kicker={t('ui.settings.kicker')}
+            title={t('ui.settings.title')}
+            intro={t('ui.settings.subtitle')}
+            className="!px-8 !py-9 sm:!py-10"
+            contentClassName="gap-5"
+            textClassName="space-y-2.5"
+            titleClassName="text-3xl sm:text-4xl"
+            introClassName="max-w-2xl text-[0.92rem]"
+          />
+          <div className="mx-auto max-w-2xl">
           <form onSubmit={handleSubmit} className="panel space-y-6">
             {/* Timer */}
             <div>
@@ -112,6 +130,7 @@ export default function Settings() {
               {success && <span className="text-sm font-semibold text-emerald-600">{t('ui.common.saved')}</span>}
             </div>
           </form>
+          </div>
         </div>
       </div>
     </AppLayout>

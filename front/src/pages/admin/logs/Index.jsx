@@ -3,6 +3,7 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import AppLayout from '@/layouts/AppLayout';
+import AdminHero from '@/components/ui/AdminHero';
 import { SkeletonTable } from '@/components/ui/Skeleton';
 import AdminSearchField from '@/components/ui/AdminSearchField';
 import Pagination from '@/components/ui/Pagination';
@@ -110,18 +111,20 @@ export default function LogsIndex() {
       ? 'معرف الجهاز'
       : 'Device ID';
 
-  const header = (
-    <div className="space-y-2">
-      <p className="kicker">{t('ui.admin_logs.kicker')}</p>
-      <h2 className="text-4xl font-extrabold tracking-tight text-slate-950">{t('ui.admin_logs.title')}</h2>
-      <p className="text-sm text-slate-600">{t('ui.admin_logs.intro')}</p>
-    </div>
-  );
-
   return (
-    <AppLayout header={header}>
-      <div className="py-10">
-        <div className="mx-auto max-w-7xl space-y-6 px-4 sm:px-6 lg:px-8">
+    <AppLayout>
+      <div className="admin-pro-shell">
+        <div className="admin-pro-wrap">
+          <AdminHero
+            kicker={t('ui.admin_logs.kicker')}
+            title={t('ui.admin_logs.title')}
+            intro={t('ui.admin_logs.intro')}
+            className="!px-8 !py-9 sm:!py-10"
+            contentClassName="gap-5"
+            textClassName="space-y-2.5"
+            titleClassName="text-3xl sm:text-4xl"
+            introClassName="max-w-2xl text-[0.92rem]"
+          />
           <div className="candidate-toolbar">
             <form onSubmit={handleSearch} className="candidate-search">
               <div className="flex flex-wrap items-center gap-3">

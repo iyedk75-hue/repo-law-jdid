@@ -3,6 +3,7 @@ import { Link, useSearchParams, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import AppLayout from '@/layouts/AppLayout';
+import AdminHero from '@/components/ui/AdminHero';
 import { SkeletonList } from '@/components/ui/Skeleton';
 import AdminSearchField from '@/components/ui/AdminSearchField';
 import Pagination from '@/components/ui/Pagination';
@@ -41,6 +42,21 @@ export default function CandidatesIndex() {
   const rawPerPage = parseInt(searchParams.get('per_page') || String(DEFAULT_PAGE_SIZE), 10);
   const page = parseInt(searchParams.get('page') || '1', 10);
   const perPage = normalizePageSize(rawPerPage);
+  const [searchInput, setSearchInput] = useState(search);
+  const displayedCurrentCandidates = search ? total : (schoolQuota?.current_candidates ?? 0);
+
+  useEffect(() => {
+    setSearchInput(search);
+  }, [search]);
+
+  const buildFilterParams = (nextSearch = searchInput, nextSchoolId = schoolId) => {
+    const params = new URLSearchParams();
+    const trimmedSearch = nextSearch.trim();
+    if (trimmedSearch) params.set('q', trimmedSearch);
+    if (nextSchoolId) params.set('auto_school_id', nextSchoolId);
+    if (perPage !== DEFAULT_PAGE_SIZE) params.set('per_page', String(perPage));
+    return params;
+  };
 
   useEffect(() => {
     const currentPerPage = searchParams.get('per_page');
@@ -80,16 +96,24 @@ export default function CandidatesIndex() {
     return () => { cancelled = true; };
   }, [search, schoolId, page, perPage]);
 
+  useEffect(() => {
+    const trimmedSearch = searchInput.trim();
+    if (trimmedSearch === search) return;
+
+    const timeoutId = window.setTimeout(() => {
+      setSearchParams(buildFilterParams(searchInput), { replace: true });
+    }, 300);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [searchInput, search, schoolId, perPage, setSearchParams]);
+
   const handleSearch = (e) => {
     e.preventDefault();
     const fd = new FormData(e.target);
-    const params = new URLSearchParams();
     const q = (fd.get('q') || '').trim();
     const sid = fd.get('auto_school_id');
-    if (q) params.set('q', q);
-    if (sid) params.set('auto_school_id', sid);
-    if (perPage !== DEFAULT_PAGE_SIZE) params.set('per_page', String(perPage));
-    setSearchParams(params);
+    setSearchInput(q);
+    setSearchParams(buildFilterParams(q, String(sid || '')));
   };
 
   const handlePageChange = (p) => {
@@ -131,30 +155,47 @@ export default function CandidatesIndex() {
     }
   };
 
-  const header = (
-    <div className="flex flex-wrap items-start justify-between gap-4">
-      <div className="space-y-2">
-        <p className="kicker">{t('ui.admin_candidates.kicker')}</p>
-        <h2 className="text-3xl font-extrabold tracking-tight text-slate-950">{t('ui.admin_candidates.index_title')}</h2>
-        <p className="max-w-xl text-sm leading-6 text-slate-600">{t('ui.admin_candidates.index_intro')}</p>
-      </div>
-      {schoolQuota && !isSuperAdmin && schoolQuota.current_candidates >= schoolQuota.max_candidates ? (
-        <span className="btn-admin-entry opacity-50 cursor-not-allowed" title={t('ui.admin_candidates.quota_reached')}>{t('ui.admin_candidates.add')}</span>
-      ) : (
-        <Link to={`${adminBasePath}/candidates/create`} className="btn-admin-entry">{t('ui.admin_candidates.add')}</Link>
-      )}
-    </div>
-  );
-
   return (
-    <AppLayout header={header} flash={flash}>
-      <div className="py-10">
-        <div className="mx-auto max-w-7xl space-y-8 px-4 sm:px-6 lg:px-8">
+    <AppLayout flash={flash}>
+      <div className="admin-pro-shell">
+        <div className="admin-pro-wrap">
+          <AdminHero
+            kicker={t('ui.admin_candidates.kicker')}
+            title={t('ui.admin_candidates.index_title')}
+            intro={t('ui.admin_candidates.index_intro')}
+            className="!px-8 !py-9 sm:!py-10"
+            contentClassName="gap-5"
+            textClassName="space-y-2.5"
+            titleClassName="text-3xl sm:text-4xl"
+            introClassName="max-w-2xl text-[0.92rem]"
+            sideContent={schoolQuota && !isSuperAdmin && schoolQuota.current_candidates >= schoolQuota.max_candidates ? (
+              <span className="btn-admin-entry opacity-50 cursor-not-allowed" title={t('ui.admin_candidates.quota_reached')}>
+                {t('ui.admin_candidates.add')}
+              </span>
+            ) : (
+              <Link to={`${adminBasePath}/candidates/create`} className="btn-admin-entry">
+                {t('ui.admin_candidates.add')}
+              </Link>
+            )}
+          />
           {schoolQuota && (
-            <div className="flash-banner flash-banner-danger">
-              {t('ui.admin_candidates.max_candidates_allowed', { count: schoolQuota.max_candidates })}
-              {' '}
-              {t('ui.admin_candidates.max_candidates_current', { count: schoolQuota.current_candidates ?? 0 })}
+            <div className="flex flex-wrap gap-2">
+              <div className="min-w-[8.5rem] rounded-xl border border-amber-100 bg-[linear-gradient(135deg,rgba(255,255,255,0.96)_0%,rgba(255,251,235,0.98)_100%)] px-3 py-2 shadow-[0_8px_18px_rgba(217,119,6,0.06)]">
+                <p className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-amber-500">
+                  {t('ui.admin_candidates.quota_limit_label')}
+                </p>
+                <p className="mt-1 text-lg font-bold tracking-tight text-stone-900">
+                  {schoolQuota.max_candidates}
+                </p>
+              </div>
+              <div className="min-w-[8.5rem] rounded-xl border border-amber-100 bg-[linear-gradient(135deg,rgba(255,255,255,0.96)_0%,rgba(255,247,237,0.98)_100%)] px-3 py-2 shadow-[0_8px_18px_rgba(217,119,6,0.06)]">
+                <p className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-amber-500">
+                  {t('ui.admin_candidates.quota_current_label')}
+                </p>
+                <p className="mt-1 text-lg font-bold tracking-tight text-amber-700">
+                  {displayedCurrentCandidates}
+                </p>
+              </div>
             </div>
           )}
           <div className="candidate-toolbar">
@@ -167,14 +208,8 @@ export default function CandidatesIndex() {
                     name="auto_school_id"
                     className="max-w-xs"
                     value={schoolId}
-                    onChange={(nextValue, __, meta) => {
-                      const formData = meta.form ? new FormData(meta.form) : null;
-                      const params = new URLSearchParams();
-                      const qValue = String(formData?.get('q') || '').trim();
-                      if (qValue) params.set('q', qValue);
-                      if (nextValue) params.set('auto_school_id', nextValue);
-                      if (perPage !== DEFAULT_PAGE_SIZE) params.set('per_page', String(perPage));
-                      setSearchParams(params);
+                    onChange={(nextValue) => {
+                      setSearchParams(buildFilterParams(searchInput, nextValue));
                     }}
                     options={[
                       { value: '', label: t('ui.admin_candidates.all_schools') },
@@ -183,16 +218,18 @@ export default function CandidatesIndex() {
                   />
                 </div>
               )}
-              <AdminSearchField
-                defaultValue={search}
-                placeholder={t('ui.admin_candidates.search_placeholder')}
-                submitLabel={t('ui.admin_candidates.search')}
-              />
-              {(search || schoolId) && (
-                <Link to={resetHref} className="btn-ghost">{t('ui.admin_candidates.reset')}</Link>
-              )}
+              <div className="candidate-search-main">
+                <AdminSearchField
+                  value={searchInput}
+                  onChange={(e) => setSearchInput(e.target.value)}
+                  placeholder={t('ui.admin_candidates.search_placeholder')}
+                  submitLabel={t('ui.admin_candidates.search')}
+                />
+                {(search || schoolId) && (
+                  <Link to={resetHref} className="btn-ghost">{t('ui.admin_candidates.reset')}</Link>
+                )}
+              </div>
             </form>
-            <div className="candidate-count">{total} {t('ui.admin_candidates.count_label')}</div>
           </div>
 
           <div
