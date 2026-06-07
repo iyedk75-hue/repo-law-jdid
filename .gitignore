@@ -1,0 +1,57 @@
+# ───────────────── Dependencies ─────────────────
+node_modules/
+**/node_modules/
+
+# ───────────────── Build output ─────────────────
+dist/
+build/
+front/dist/
+**/dist/
+web-build/
+.vite/
+*.tsbuildinfo
+
+# ───────────────── Python ─────────────────
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+env/
+*.egg-info/
+
+# ───────────────── Expo / React Native ─────────────────
+.expo/
+.expo-shared/
+expo-env.d.ts
+*.orig.*
+
+# ───────────────── Env / secrets ─────────────────
+.env
+.env.*
+!.env.example
+*.pem
+
+# ───────────────── Logs & runtime ─────────────────
+*.log
+front/vite-dev.*.log
+npm-debug.*
+yarn-debug.*
+yarn-error.*
+
+# ───────────────── User uploads (runtime data) ─────────────────
+backend/uploads/
+
+# ───────────────── Editor / OS ─────────────────
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# ───────────────── Local tooling scratch ─────────────────
+.superpowers/
