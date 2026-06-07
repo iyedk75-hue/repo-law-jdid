@@ -6,8 +6,11 @@ services:
       TZ: ${APP_TIMEZONE:-Africa/Tunis}
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-massar}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-massar}
+    # The backend reaches Mongo over the internal Docker network (db:27017), so
+    # the DB never needs a public port. Bind only to localhost for occasional
+    # local tooling (Compass); remove this block entirely in production.
     ports:
-      - "27017:27017"
+      - "127.0.0.1:27017:27017"
     volumes:
       - mongodata:/data/db
     healthcheck:
