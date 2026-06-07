@@ -1,0 +1,20 @@
+# Expo / RN
+node_modules/
+.expo/
+dist/
+web-build/
+*.log
+npm-debug.*
+
+# Native
+ios/
+android/
+*.orig.*
+
+# Env / secrets
+.env*.local
+.env
+
+# Misc
+.DS_Store
+expo-env.d.ts
