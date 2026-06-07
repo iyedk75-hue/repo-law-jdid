@@ -11,18 +11,15 @@ export function AuthProvider({ children }) {
     let cancelled = false;
 
     const bootstrapFromCookieSession = async () => {
+      // We can't read which role cookie is set (HTTP-only), so probe all three
+      // in parallel and take the first that resolves. One round-trip instead of
+      // up to three sequential 401s — this is what the initial Loader waits on.
       const endpoints = ['/super-admin/user', '/admin/user', '/user'];
-      for (const endpoint of endpoints) {
-        try {
-          const data = await api.get(endpoint);
-          if (!cancelled) {
-            setUser(data);
-            setAuthReady(true);
-          }
-          return;
-        } catch (err) {
-          if (err.status !== 401 && err.status !== 403) break;
-        }
+      try {
+        const data = await Promise.any(endpoints.map((e) => api.get(e)));
+        if (!cancelled) setUser(data);
+      } catch {
+        // All rejected → guest. Fall through to mark auth as ready.
       }
       if (!cancelled) setAuthReady(true);
     };
@@ -70,12 +67,14 @@ export function AuthProvider({ children }) {
 
   const login = (userData) => {
     sessionStorage.removeItem('exam_notification_shown');
+    sessionStorage.removeItem('driving_notification_shown');
     setUser(userData);
     setAuthReady(true);
   };
   const logout = async () => {
     try { await api.post('/logout'); } catch { /* ignore */ }
     sessionStorage.removeItem('exam_notification_shown');
+    sessionStorage.removeItem('driving_notification_shown');
     setUser(null);
     setAuthReady(true);
   };

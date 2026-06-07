@@ -20,16 +20,14 @@ export default function Modal({ show, onClose, maxWidth = '2xl', children }) {
   if (!visible) return null;
 
   const widthClass = {
-    sm: 'sm:max-w-sm', md: 'sm:max-w-md', lg: 'sm:max-w-lg',
-    xl: 'sm:max-w-xl', '2xl': 'sm:max-w-2xl',
-  }[maxWidth] || 'sm:max-w-2xl';
+    sm: 'max-w-sm', md: 'max-w-md', lg: 'max-w-lg',
+    xl: 'max-w-xl', '2xl': 'max-w-2xl',
+  }[maxWidth] || 'max-w-2xl';
 
   return (
-    <div className="fixed inset-0 overflow-y-auto px-4 py-6 sm:px-0 z-50">
-      <div className="fixed inset-0 transform transition-all" onClick={onClose}>
-        <div className="absolute inset-0 bg-gray-500 opacity-75" />
-      </div>
-      <div className={`mb-6 bg-white rounded-lg overflow-hidden shadow-xl transform transition-all sm:w-full ${widthClass} sm:mx-auto`}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto p-4 sm:items-center">
+      <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" onClick={onClose} />
+      <div className={`relative my-8 w-full ${widthClass} animate-[slideUp_0.3s_ease-out] overflow-hidden rounded-2xl bg-white shadow-2xl ring-1 ring-black/5`}>
         {children}
       </div>
     </div>

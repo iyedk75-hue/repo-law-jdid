@@ -194,7 +194,7 @@ export default function ExamsIndex() {
                 <div className="grid grid-cols-7">
                   {/* Empty cells for days before first of month */}
                   {Array.from({ length: firstDay }).map((_, i) => (
-                    <div key={`empty-${i}`} className="h-24 border-b border-r border-slate-50 bg-slate-50/30 p-2">
+                    <div key={`empty-${i}`} className="h-16 border-b border-r border-slate-50 bg-slate-50/30 p-1 sm:h-24 sm:p-2">
                       <span className="text-sm text-slate-300">{getDaysInMonth(viewMonth === 0 ? viewYear - 1 : viewYear, viewMonth === 0 ? 11 : viewMonth - 1) - firstDay + i + 1}</span>
                     </div>
                   ))}
@@ -209,7 +209,7 @@ export default function ExamsIndex() {
                       <div
                         key={day}
                         onClick={() => setSelectedDate(dateStr)}
-                        className={`h-24 border-b border-r border-slate-100 p-2 cursor-pointer transition-all
+                        className={`h-16 border-b border-r border-slate-100 p-1 cursor-pointer transition-all sm:h-24 sm:p-2
                           ${isSelected ? 'bg-blue-50/70 ring-1 ring-inset ring-blue-200' : 'hover:bg-slate-50/70'}`}
                       >
                         <div className="flex justify-center">

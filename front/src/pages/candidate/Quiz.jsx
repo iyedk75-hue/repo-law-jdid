@@ -128,16 +128,9 @@ export default function Quiz() {
     if (!seconds || seconds <= 0) return;
     clearTimer();
     autoSubmittingRef.current = false;
-    let remaining = seconds;
-    setTimeLeft(remaining);
-    timerIntervalRef.current = setInterval(() => {
-      remaining -= 1;
-      setTimeLeft(remaining);
-      if (remaining <= 0) {
-        clearInterval(timerIntervalRef.current);
-        timerIntervalRef.current = null;
-      }
-    }, 1000);
+    // The actual countdown is driven by the effect below so it can be paused
+    // (e.g. while the "quit quiz" confirmation popup is open) and resumed.
+    setTimeLeft(seconds);
   }, [clearTimer]);
 
   const applyData = useCallback((data) => {
@@ -245,6 +238,24 @@ export default function Quiz() {
     clearCompletionTimeout();
   }, [clearCompletionTimeout, clearTimer]);
 
+  // Per-question countdown. Pauses while the quit-confirmation popup is open
+  // and resumes (from the frozen value) when the user dismisses it.
+  useEffect(() => {
+    if (state !== 'active' || !question || showCancelConfirm) return;
+    if (timeLeft == null || timeLeft <= 0) return;
+    const id = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev == null) return prev;
+        if (prev <= 1) {
+          clearInterval(id);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(id);
+  }, [state, question?.id, showCancelConfirm, timeLeft == null]);
+
   // Auto-submit when timer expires
   useEffect(() => {
     if (timeLeft === 0 && state === 'active' && question && !autoSubmittingRef.current) {
@@ -281,7 +292,11 @@ export default function Quiz() {
       const data = await api.post('/candidate/quiz/start', { chapter: chapterKey });
       applyData(data);
     } catch (err) {
-      if (err.errors) setErrors(err.errors);
+      if (err.status === 403 && err.message === 'final_exam_locked') {
+        showSnackbar(t('ui.candidate_dashboard.final_exam_locked_hint'), 'warning');
+      } else if (err.errors) {
+        setErrors(err.errors);
+      }
     } finally {
       setIsRouteLoading(false);
       setProcessing(false);
@@ -792,11 +807,20 @@ export default function Quiz() {
                             <p className="text-xs">{finalExam.attempts > 0 ? `${finalExam.attempts} محاولة` : 'لم تجتز بعد'}</p>
                           </div>
                         </div>
-                        <button type="button" onClick={() => startQuiz('final_exam')} disabled={processing}
-                                className="cand-btn cand-btn-primary">
-                          ابدأ الامتحان النهائي
+                        <button type="button" onClick={() => startQuiz('final_exam')} disabled={processing || finalExam.locked}
+                                title={finalExam.locked ? t('ui.candidate_dashboard.final_exam_locked_hint') : undefined}
+                                className="cand-btn cand-btn-primary disabled:cursor-not-allowed disabled:opacity-50">
+                          {finalExam.locked ? t('ui.candidate_dashboard.final_exam_locked_btn') : t('ui.candidate_dashboard.final_exam_start')}
                         </button>
                       </div>
+                      {finalExam.locked && (
+                        <div className="mt-4 flex items-start gap-2.5 rounded-xl border border-[#fbbf24]/25 bg-[#fbbf24]/10 px-4 py-3 text-xs leading-6 text-[#fcd9a0]">
+                          <svg className="mt-0.5 h-4 w-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                            <rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                          </svg>
+                          <span>{t('ui.candidate_dashboard.final_exam_locked_hint')}</span>
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}

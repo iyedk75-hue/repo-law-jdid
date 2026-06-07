@@ -1,47 +1,52 @@
-import { useEffect, useLayoutEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from 'react';
 import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import api from '@/lib/api';
 import Loader from '@/components/ui/Loader';
 
+// Pages are code-split so heavy, route-specific deps (Recharts on the admin
+// dashboard, pdfjs in the course viewer, MUI-heavy forms) don't ship in the
+// initial bundle. Each lazy() becomes its own chunk loaded on first navigation.
+
 // Auth pages
-import Login from '@/pages/auth/Login';
-import Register from '@/pages/auth/Register';
-import ForgotPassword from '@/pages/auth/ForgotPassword';
-import ResetPassword from '@/pages/auth/ResetPassword';
-import ConfirmPassword from '@/pages/auth/ConfirmPassword';
+const Login = lazy(() => import('@/pages/auth/Login'));
+const Register = lazy(() => import('@/pages/auth/Register'));
+const ForgotPassword = lazy(() => import('@/pages/auth/ForgotPassword'));
+const ResetPassword = lazy(() => import('@/pages/auth/ResetPassword'));
+const ConfirmPassword = lazy(() => import('@/pages/auth/ConfirmPassword'));
 
 // Admin pages
-import AdminDashboard from '@/pages/admin/Dashboard';
-import CandidatesIndex from '@/pages/admin/candidates/Index';
-import CandidatesCreate from '@/pages/admin/candidates/Create';
-import CandidatesEdit from '@/pages/admin/candidates/Edit';
-import CandidatesShow from '@/pages/admin/candidates/Show';
-import ExamsIndex from '@/pages/admin/exams/Index';
-import ExamsCreate from '@/pages/admin/exams/Create';
-import ExamsEdit from '@/pages/admin/exams/Edit';
-import QuestionsIndex from '@/pages/admin/questions/Index';
-import QuestionsCreate from '@/pages/admin/questions/Create';
-import QuestionsEdit from '@/pages/admin/questions/Edit';
-import AutoSchoolsIndex from '@/pages/admin/autoSchools/Index';
-import AutoSchoolsCreate from '@/pages/admin/autoSchools/Create';
-import AutoSchoolsEdit from '@/pages/admin/autoSchools/Edit';
-import AdminCoursesIndex from '@/pages/admin/courses/Index';
-import AdminCoursesCreate from '@/pages/admin/courses/Create';
-import AdminCoursesEdit from '@/pages/admin/courses/Edit';
-import LogsIndex from '@/pages/admin/logs/Index';
-import AdminSettings from '@/pages/admin/Settings';
+const AdminDashboard = lazy(() => import('@/pages/admin/Dashboard'));
+const CandidatesIndex = lazy(() => import('@/pages/admin/candidates/Index'));
+const CandidatesCreate = lazy(() => import('@/pages/admin/candidates/Create'));
+const CandidatesEdit = lazy(() => import('@/pages/admin/candidates/Edit'));
+const CandidatesShow = lazy(() => import('@/pages/admin/candidates/Show'));
+const ExamsIndex = lazy(() => import('@/pages/admin/exams/Index'));
+const ExamsCreate = lazy(() => import('@/pages/admin/exams/Create'));
+const ExamsEdit = lazy(() => import('@/pages/admin/exams/Edit'));
+const PlanningIndex = lazy(() => import('@/pages/admin/planning/Index'));
+const QuestionsIndex = lazy(() => import('@/pages/admin/questions/Index'));
+const QuestionsCreate = lazy(() => import('@/pages/admin/questions/Create'));
+const QuestionsEdit = lazy(() => import('@/pages/admin/questions/Edit'));
+const AutoSchoolsIndex = lazy(() => import('@/pages/admin/autoSchools/Index'));
+const AutoSchoolsCreate = lazy(() => import('@/pages/admin/autoSchools/Create'));
+const AutoSchoolsEdit = lazy(() => import('@/pages/admin/autoSchools/Edit'));
+const AdminCoursesIndex = lazy(() => import('@/pages/admin/courses/Index'));
+const AdminCoursesCreate = lazy(() => import('@/pages/admin/courses/Create'));
+const AdminCoursesEdit = lazy(() => import('@/pages/admin/courses/Edit'));
+const LogsIndex = lazy(() => import('@/pages/admin/logs/Index'));
+const AdminSettings = lazy(() => import('@/pages/admin/Settings'));
 
 // Candidate pages
-import CandidateDashboard from '@/pages/candidate/Dashboard';
-import Quiz from '@/pages/candidate/Quiz';
-import QuizHistory from '@/pages/candidate/QuizHistory';
-import CoursesIndex from '@/pages/candidate/courses/Index';
-import CoursesShow from '@/pages/candidate/courses/Show';
+const CandidateDashboard = lazy(() => import('@/pages/candidate/Dashboard'));
+const Quiz = lazy(() => import('@/pages/candidate/Quiz'));
+const QuizHistory = lazy(() => import('@/pages/candidate/QuizHistory'));
+const CoursesIndex = lazy(() => import('@/pages/candidate/courses/Index'));
+const CoursesShow = lazy(() => import('@/pages/candidate/courses/Show'));
 
 // Shared pages
-import Profile from '@/pages/Profile';
-import Landing from '@/pages/marketing/Landing';
+const Profile = lazy(() => import('@/pages/Profile'));
+const Landing = lazy(() => import('@/pages/marketing/Landing'));
 
 function RequireAuth({ children }) {
   const { isAuthenticated, authReady } = useAuth();
@@ -201,6 +206,7 @@ export default function App() {
   return (
     <PageTransition>
     <RouteScrollReset />
+    <Suspense fallback={<Loader />}>
     <Routes>
       {/* Public */}
       <Route path="/" element={<RedirectHome><Landing /></RedirectHome>} />
@@ -233,6 +239,7 @@ export default function App() {
       <Route path="/admin/exams" element={<RequireSchoolAdmin><ExamsIndex /></RequireSchoolAdmin>} />
       <Route path="/admin/exams/create" element={<RequireSchoolAdmin><ExamsCreate /></RequireSchoolAdmin>} />
       <Route path="/admin/exams/:id/edit" element={<RequireSchoolAdmin><ExamsEdit /></RequireSchoolAdmin>} />
+      <Route path="/admin/planning" element={<RequireSchoolAdmin><PlanningIndex /></RequireSchoolAdmin>} />
 
       {/* Super Admin */}
       <Route path="/super-admin/dashboard" element={<RequireSuperAdmin><AdminDashboard /></RequireSuperAdmin>} />
@@ -260,6 +267,7 @@ export default function App() {
       {/* Catch-all */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </Suspense>
     </PageTransition>
   );
 }

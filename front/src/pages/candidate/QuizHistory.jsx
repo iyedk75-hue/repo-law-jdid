@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import AppLayout from '@/layouts/AppLayout';
 import Pagination from '@/components/ui/Pagination';
 import Loader from '@/components/ui/Loader';
@@ -8,22 +8,12 @@ import { parseApiDate } from '@/lib/datetime';
 import { DEFAULT_PAGE_SIZE, normalizePageSize } from '@/lib/pagination';
 
 export default function QuizHistory() {
-  const [searchParams, setSearchParams] = useSearchParams();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const page = parseInt(searchParams.get('page') || '1', 10);
-  const rawPerPage = parseInt(searchParams.get('per_page') || String(DEFAULT_PAGE_SIZE), 10);
-  const perPage = normalizePageSize(rawPerPage);
-
-  useEffect(() => {
-    const currentPerPage = searchParams.get('per_page');
-    if (!currentPerPage || currentPerPage === String(perPage)) return;
-    const params = new URLSearchParams(searchParams);
-    if (perPage === DEFAULT_PAGE_SIZE) params.delete('per_page');
-    else params.set('per_page', String(perPage));
-    setSearchParams(params, { replace: true });
-  }, [perPage, searchParams, setSearchParams]);
+  // Pagination is kept in component state (not the URL).
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(DEFAULT_PAGE_SIZE);
 
   useEffect(() => {
     if (data) setRefreshing(true);
@@ -40,16 +30,12 @@ export default function QuizHistory() {
   }, [page, perPage]);
 
   const handlePageChange = (nextPage) => {
-    const params = new URLSearchParams(searchParams);
-    if (nextPage > 1) params.set('page', String(nextPage)); else params.delete('page');
-    setSearchParams(params);
+    setPage(nextPage > 1 ? nextPage : 1);
   };
 
   const handlePageSizeChange = (nextSize) => {
-    const params = new URLSearchParams(searchParams);
-    if (nextSize !== DEFAULT_PAGE_SIZE) params.set('per_page', String(nextSize)); else params.delete('per_page');
-    params.delete('page');
-    setSearchParams(params);
+    setPerPage(normalizePageSize(nextSize));
+    setPage(1);
   };
 
   const sessions = data?.sessions?.data ?? [];

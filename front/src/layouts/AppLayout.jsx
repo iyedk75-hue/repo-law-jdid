@@ -4,6 +4,8 @@ import { useLocale } from '@/contexts/LocaleContext';
 import FlashBanner from '@/components/ui/FlashBanner';
 import Navigation, { Topbar } from '@/components/Navigation';
 import ExamNotificationPopup from '@/components/ui/ExamNotificationPopup';
+import DrivingSessionPopup from '@/components/ui/DrivingSessionPopup';
+import ChatWidget from '@/components/chatbot/ChatWidget';
 
 export default function AppLayout({ header, flash, children, headerClassName = '' }) {
   const { user, isAdmin, isSuperAdmin, isCandidate } = useAuth();
@@ -44,18 +46,16 @@ export default function AppLayout({ header, flash, children, headerClassName = '
             </header>
           )}
 
-          {(flash?.status || flash?.error) && (
-            <div className="mx-auto max-w-7xl px-4 pt-6 sm:px-6 lg:px-8">
-              {flash.status && <FlashBanner type="success" message={flash.status} />}
-              {flash.error && <FlashBanner type="danger" message={flash.error} />}
-            </div>
-          )}
+          {flash?.status && <FlashBanner type="success" message={flash.status} />}
+          {flash?.error && <FlashBanner type="danger" message={flash.error} />}
 
           <main>{children}</main>
         </div>
       </div>
 
       {isCandidate && <ExamNotificationPopup forceOpen={showNotifPopup} onForceClose={() => setShowNotifPopup(false)} />}
+      {isCandidate && <DrivingSessionPopup />}
+      {user && <ChatWidget />}
     </div>
   );
 }

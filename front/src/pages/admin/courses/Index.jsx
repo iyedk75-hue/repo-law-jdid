@@ -24,19 +24,15 @@ export default function CoursesIndex() {
   const [hasLoaded, setHasLoaded] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
-  const page = parseInt(searchParams.get('page') || '1', 10);
-  const rawPerPage = parseInt(searchParams.get('per_page') || String(DEFAULT_PAGE_SIZE), 10);
-  const perPage = normalizePageSize(rawPerPage);
   const category = searchParams.get('category') || '';
+  // Pagination is kept in component state (not the URL).
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(DEFAULT_PAGE_SIZE);
 
+  // Reset to the first page whenever the category filter changes.
   useEffect(() => {
-    const currentPerPage = searchParams.get('per_page');
-    if (!currentPerPage || currentPerPage === String(perPage)) return;
-    const params = new URLSearchParams(searchParams);
-    if (perPage === DEFAULT_PAGE_SIZE) params.delete('per_page');
-    else params.set('per_page', String(perPage));
-    setSearchParams(params, { replace: true });
-  }, [perPage, searchParams, setSearchParams]);
+    setPage(1);
+  }, [category]);
 
   useEffect(() => {
     if (location.state?.flash) window.history.replaceState({}, '');
@@ -66,23 +62,16 @@ export default function CoursesIndex() {
   const handleCategoryChange = (cat) => {
     const params = new URLSearchParams();
     if (cat) params.set('category', cat);
-    if (perPage !== DEFAULT_PAGE_SIZE) params.set('per_page', String(perPage));
     setSearchParams(params);
   };
 
   const handlePageChange = (p) => {
-    const params = new URLSearchParams(searchParams);
-    if (p > 1) params.set('page', String(p));
-    else params.delete('page');
-    setSearchParams(params);
+    setPage(p > 1 ? p : 1);
   };
 
   const handlePageSizeChange = (nextSize) => {
-    const params = new URLSearchParams(searchParams);
-    if (nextSize !== DEFAULT_PAGE_SIZE) params.set('per_page', String(nextSize));
-    else params.delete('per_page');
-    params.delete('page');
-    setSearchParams(params);
+    setPerPage(normalizePageSize(nextSize));
+    setPage(1);
   };
 
   const handleDelete = async (id) => {

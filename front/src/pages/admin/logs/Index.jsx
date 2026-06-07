@@ -27,18 +27,14 @@ export default function LogsIndex() {
   const search = searchParams.get('q') || '';
   const role = searchParams.get('role') || '';
   const schoolId = searchParams.get('auto_school_id') || '';
-  const page = parseInt(searchParams.get('page') || '1', 10);
-  const rawPerPage = parseInt(searchParams.get('per_page') || String(DEFAULT_PAGE_SIZE), 10);
-  const perPage = normalizePageSize(rawPerPage);
+  // Pagination is kept in component state (not the URL).
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(DEFAULT_PAGE_SIZE);
 
+  // Reset to the first page whenever the filters change.
   useEffect(() => {
-    const currentPerPage = searchParams.get('per_page');
-    if (!currentPerPage || currentPerPage === String(perPage)) return;
-    const params = new URLSearchParams(searchParams);
-    if (perPage === DEFAULT_PAGE_SIZE) params.delete('per_page');
-    else params.set('per_page', String(perPage));
-    setSearchParams(params, { replace: true });
-  }, [perPage, searchParams, setSearchParams]);
+    setPage(1);
+  }, [search, role, schoolId]);
 
   useEffect(() => {
     if (hasLoaded) setRefreshing(true);
@@ -74,25 +70,20 @@ export default function LogsIndex() {
     if (q) params.set('q', q);
     if (r) params.set('role', r);
     if (sid) params.set('auto_school_id', sid);
-    if (perPage !== DEFAULT_PAGE_SIZE) params.set('per_page', String(perPage));
     setSearchParams(params);
   };
 
   const handlePageChange = (p) => {
-    const params = new URLSearchParams(searchParams);
-    if (p > 1) params.set('page', String(p)); else params.delete('page');
-    setSearchParams(params);
+    setPage(p > 1 ? p : 1);
   };
 
   const handlePageSizeChange = (nextSize) => {
-    const params = new URLSearchParams(searchParams);
-    if (nextSize !== DEFAULT_PAGE_SIZE) params.set('per_page', String(nextSize)); else params.delete('per_page');
-    params.delete('page');
-    setSearchParams(params);
+    setPerPage(normalizePageSize(nextSize));
+    setPage(1);
   };
 
   const hasFilters = search || role || schoolId;
-  const resetHref = perPage !== DEFAULT_PAGE_SIZE ? `${adminBasePath}/logs?per_page=${perPage}` : `${adminBasePath}/logs`;
+  const resetHref = `${adminBasePath}/logs`;
 
   const roleLabel = (role) => {
     const map = { super_admin: t('ui.admin_logs.role_super_admin'), admin: t('ui.admin_logs.role_admin'), candidate: t('ui.admin_logs.role_candidate') };
@@ -142,7 +133,6 @@ export default function LogsIndex() {
                     if (qValue) params.set('q', qValue);
                     if (nextValue) params.set('role', nextValue);
                     if (schoolValue) params.set('auto_school_id', schoolValue);
-                    if (perPage !== DEFAULT_PAGE_SIZE) params.set('per_page', String(perPage));
                     setSearchParams(params);
                   }}
                   options={[
@@ -169,7 +159,6 @@ export default function LogsIndex() {
                       if (qValue) params.set('q', qValue);
                       if (roleValue) params.set('role', roleValue);
                       if (nextValue) params.set('auto_school_id', nextValue);
-                      if (perPage !== DEFAULT_PAGE_SIZE) params.set('per_page', String(perPage));
                       setSearchParams(params);
                     }}
                     options={[

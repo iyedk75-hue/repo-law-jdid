@@ -28,6 +28,13 @@ const icons = {
       <rect x="3" y="4" width="18" height="18" rx="2" /><path d="M16 2v4" /><path d="M8 2v4" /><path d="M3 10h18" />
     </svg>
   ),
+  planning: (
+    <svg className="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M5 13l1.6-4.8A2 2 0 0 1 8.5 7h7a2 2 0 0 1 1.9 1.2L19 13" />
+      <path d="M4 13h16v4a1 1 0 0 1-1 1h-1a1 1 0 0 1-1-1v-1H7v1a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z" />
+      <path d="M7.5 15.5h.01" /><path d="M16.5 15.5h.01" />
+    </svg>
+  ),
   autoSchools: (
     <svg className="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
       <path d="M3 21V7l9-4 9 4v14" /><path d="M9 21V11h6v10" />
@@ -223,6 +230,7 @@ export default function Navigation({ mobileOpen, onCloseMobile, collapsed }) {
             <SidebarNavLink to={`${adminBasePath}/dashboard`} icon={icons.dashboard} label={t('ui.nav.dashboard')} active={isRoute(`${adminBasePath}/dashboard`)} onClick={closeMobile} />
             <SidebarNavLink to={`${adminBasePath}/candidates`} icon={icons.candidates} label={t('ui.nav.candidates')} active={isRoute(`${adminBasePath}/candidates`)} onClick={closeMobile} />
             <SidebarNavLink to={`${adminBasePath}/exams`} icon={icons.exams} label={t('ui.nav.exams')} active={isRoute(`${adminBasePath}/exams`)} onClick={closeMobile} />
+            <SidebarNavLink to={`${adminBasePath}/planning`} icon={icons.planning} label={t('ui.nav.planning')} active={isRoute(`${adminBasePath}/planning`)} onClick={closeMobile} />
           </>
         ) : (
           <>

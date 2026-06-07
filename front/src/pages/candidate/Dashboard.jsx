@@ -39,6 +39,7 @@ export default function CandidateDashboard() {
     return <AppLayout><div className="py-8"><div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8"><SkeletonDashboard /></div></div></AppLayout>;
   }
 
+  const schoolName = data?.schoolName;
   const canAccessLearning = data?.canAccessLearning ?? false;
   const hasQuestions = data?.hasQuestions ?? false;
   const lastQuiz = data?.lastQuiz;
@@ -83,15 +84,31 @@ export default function CandidateDashboard() {
                 </h2>
               </div>
 
-              {/* Permit badge */}
-              <div className="flex items-center gap-3 rounded-2xl border border-stone-200/60 bg-white/70 px-5 py-3 shadow-sm backdrop-blur-sm">
-                <svg className="h-8 w-8 text-stone-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                  <polyline points="14 2 14 8 20 8" />
-                </svg>
-                <div>
-                  <p className="cand-overline" style={{ fontSize: '0.6rem' }}>{t('ui.candidate_dashboard.category')}</p>
-                  <p className="text-sm font-bold text-stone-800">{t('ui.candidate_dashboard.permit_b')}</p>
+              <div className="flex flex-col items-stretch gap-2">
+                {/* School badge */}
+                {schoolName && (
+                  <div className="flex items-center gap-3 rounded-2xl border border-stone-200/60 bg-white/70 px-5 py-3 shadow-sm backdrop-blur-sm">
+                    <svg className="h-8 w-8 text-stone-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                      <polyline points="9 22 9 12 15 12 15 22" />
+                    </svg>
+                    <div>
+                      <p className="cand-overline" style={{ fontSize: '0.6rem' }}>{t('ui.candidate_dashboard.school')}</p>
+                      <p className="text-sm font-bold text-stone-800">{schoolName}</p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Permit badge */}
+                <div className="flex items-center gap-3 rounded-2xl border border-stone-200/60 bg-white/70 px-5 py-3 shadow-sm backdrop-blur-sm">
+                  <svg className="h-8 w-8 text-stone-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                  </svg>
+                  <div>
+                    <p className="cand-overline" style={{ fontSize: '0.6rem' }}>{t('ui.candidate_dashboard.category')}</p>
+                    <p className="text-sm font-bold text-stone-800">{t('ui.candidate_dashboard.permit_b')}</p>
+                  </div>
                 </div>
               </div>
             </div>

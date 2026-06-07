@@ -259,16 +259,17 @@ body.locale-rtl {
 
 html.theme-admin,
 body.theme-admin {
-  --page-bg: #fff7ed;
+  --page-bg: #eff4ff;
   --panel-bg: rgba(255, 255, 255, 0.95);
   --panel-border: rgba(217, 119, 6, 0.18);
   --accent: #b45309;
   --accent-soft: #ffedd5;
   --accent-strong: #92400e;
+  /* Same soft blue→cream backdrop as the candidate space. */
   background:
-    radial-gradient(circle at top left, rgba(251, 191, 36, 0.22), transparent 32%),
-    radial-gradient(circle at top right, rgba(249, 115, 22, 0.18), transparent 24%),
-    linear-gradient(180deg, #fffdf8 0%, var(--page-bg) 100%);
+    radial-gradient(circle at top left, rgba(96, 165, 250, 0.18), transparent 32%),
+    radial-gradient(circle at top right, rgba(45, 212, 191, 0.16), transparent 28%),
+    linear-gradient(180deg, #f8fbff 0%, var(--page-bg) 100%);
 }
 
 html.theme-admin-auth,
@@ -482,7 +483,7 @@ body.dark-mode .topbar-avatar-btn { background: linear-gradient(135deg, #3b82f6,
 .locale-switcher-compact .locale-switcher-link-active { @apply bg-white text-slate-900; }
 
 /* ── Buttons ── */
-.btn-primary, .btn-ghost, .btn-admin-entry, .btn-danger, .btn-success, .btn-neutral, .btn-warning { @apply inline-flex items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold transition; }
+.btn-primary, .btn-ghost, .btn-admin-entry, .btn-danger, .btn-success, .btn-neutral, .btn-warning { @apply inline-flex items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold transition; min-height: 2.75rem; }
 .btn-primary { @apply text-white shadow-lg; background: linear-gradient(135deg, #2563eb 0%, #0ea5e9 100%); box-shadow: 0 18px 40px rgba(37,99,235,0.22); }
 .btn-primary:hover, .btn-admin-entry:hover { transform: translateY(-1px); }
 .btn-admin-entry { @apply text-white shadow-lg; background: linear-gradient(135deg, #d97706 0%, #ea580c 100%); box-shadow: 0 18px 40px rgba(217,119,6,0.2); }
@@ -522,7 +523,11 @@ body.dark-mode .topbar-avatar-btn { background: linear-gradient(135deg, #3b82f6,
 /* ── Admin Dashboard Pro ── */
 .admin-pro-shell {
   @apply py-8;
-  background: linear-gradient(160deg, #fdf8f4 0%, #faf4ec 60%, #f7efdf 100%);
+  /* Match the candidate space's soft blue→cream backdrop. */
+  background:
+    radial-gradient(circle at top left, rgba(96, 165, 250, 0.18), transparent 32%),
+    radial-gradient(circle at top right, rgba(45, 212, 191, 0.16), transparent 28%),
+    linear-gradient(180deg, #f8fbff 0%, #eff4ff 100%);
 }
 .admin-pro-wrap { @apply mx-auto max-w-7xl space-y-7 px-4 sm:px-6 lg:px-8; }
 
@@ -1605,6 +1610,7 @@ body.locale-rtl .cand-display {
   gap: 0.5rem;
   border-radius: 9999px;
   padding: 0.625rem 1.5rem;
+  min-height: 2.75rem;
   font-family: 'Outfit', 'Tajawal', sans-serif;
   font-size: 0.875rem;
   font-weight: 700;
@@ -2441,3 +2447,87 @@ body.dark-mode .text-slate-950 { color: #f1f5f9 !important; }
 body.dark-mode .text-slate-600 { color: #94a3b8 !important; }
 body.dark-mode .text-slate-500 { color: #64748b !important; }
 body.dark-mode .text-slate-700 { color: #cbd5e1 !important; }
+
+/* ───────────────────────── Charts & admin grids — dark mode ─────────────────────────
+   Chart colors are driven by CSS variables so the brand palette stays intact in light
+   mode but lightens on the dark surface. Card/grid surfaces are scoped to the admin
+   page wrap (.admin-pro-wrap) and the dashboard chart cards (.chart-card). */
+:root {
+  --chart-c1: #00175c;
+  --chart-c2: #9d4300;
+  --chart-c3: #0e7490;
+  --chart-c4: #d97706;
+  --chart-success: #1f7a4d;
+  --chart-danger: #ba1a1a;
+  --chart-muted: #94a3b8;
+  --chart-grid: #e7e5e4;
+  --chart-axis: #94a3b8;
+  --chart-tooltip-bg: #ffffff;
+  --chart-tooltip-border: #e7e5e4;
+  --chart-tooltip-ink: #1c1917;
+  --chart-center-ink: #1c1917;
+  --chart-center-sub: #94a3b8;
+  --chart-card-bg: #ffffff;
+}
+body.dark-mode {
+  --chart-c1: #93a7e6;
+  --chart-c2: #e2924f;
+  --chart-c3: #3bb7cf;
+  --chart-c4: #f0ad3c;
+  --chart-success: #34c285;
+  --chart-danger: #f0746e;
+  --chart-muted: #a8977f;
+  --chart-grid: rgba(168, 151, 127, 0.16);
+  --chart-axis: #a8977f;
+  --chart-tooltip-bg: #241a10;
+  --chart-tooltip-border: rgba(120, 85, 40, 0.45);
+  --chart-tooltip-ink: #fef7ee;
+  --chart-center-ink: #fef7ee;
+  --chart-center-sub: #a8977f;
+  --chart-card-bg: #1c140c;
+}
+
+/* Dashboard chart cards */
+.chart-card {
+  border-radius: 1rem;
+  border: 1px solid rgb(231 229 228 / 0.7);
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.05);
+}
+body.dark-mode .chart-card {
+  background: rgba(28, 20, 12, 0.92);
+  border-color: rgba(120, 85, 40, 0.22);
+  box-shadow: 0 16px 34px rgba(0, 0, 0, 0.4);
+}
+body.dark-mode .chart-card .text-stone-900,
+body.dark-mode .chart-card .text-stone-800 { color: #fef7ee; }
+body.dark-mode .chart-card .text-stone-700,
+body.dark-mode .chart-card .text-stone-600,
+body.dark-mode .chart-card .text-stone-500,
+body.dark-mode .chart-card .text-stone-400 { color: #a8977f; }
+body.dark-mode .kpi-grid > * { border-color: rgba(120, 85, 40, 0.22); }
+
+/* Planning + exam grids (scoped to the admin page wrap) */
+body.dark-mode .admin-pro-wrap .bg-white { background: rgba(28, 20, 12, 0.92); }
+body.dark-mode .admin-pro-wrap .border-slate-200 { border-color: rgba(120, 85, 40, 0.22); }
+body.dark-mode .admin-pro-wrap .border-slate-100 { border-color: rgba(120, 85, 40, 0.16); }
+body.dark-mode .admin-pro-wrap .border-slate-50 { border-color: rgba(120, 85, 40, 0.10); }
+body.dark-mode .admin-pro-wrap .bg-slate-50\/40,
+body.dark-mode .admin-pro-wrap .bg-slate-50\/30 { background: rgba(120, 85, 40, 0.06); }
+body.dark-mode .admin-pro-wrap .text-slate-900,
+body.dark-mode .admin-pro-wrap .text-slate-800,
+body.dark-mode .admin-pro-wrap .text-slate-950 { color: #fef7ee !important; }
+body.dark-mode .admin-pro-wrap .text-slate-700,
+body.dark-mode .admin-pro-wrap .text-slate-600,
+body.dark-mode .admin-pro-wrap .text-slate-500,
+body.dark-mode .admin-pro-wrap .text-slate-400,
+body.dark-mode .admin-pro-wrap .text-slate-300 { color: #a8977f !important; }
+body.dark-mode .admin-pro-wrap .hover\:bg-slate-50:hover,
+body.dark-mode .admin-pro-wrap .hover\:bg-slate-50\/70:hover,
+body.dark-mode .admin-pro-wrap .hover\:bg-slate-50\/50:hover { background: rgba(120, 85, 40, 0.12); }
+body.dark-mode .admin-pro-wrap .hover\:bg-blue-50\/60:hover,
+body.dark-mode .admin-pro-wrap .bg-blue-50\/70 { background: rgba(217, 119, 6, 0.16); }
+body.dark-mode .admin-pro-wrap .ring-blue-200 { --tw-ring-color: rgba(217, 119, 6, 0.45); }
+body.dark-mode .admin-pro-wrap .text-blue-700 { color: #f0ad3c !important; }
+body.dark-mode .admin-pro-wrap .bg-slate-100 { background: rgba(120, 85, 40, 0.18); }
+body.dark-mode .admin-pro-wrap .hover\:bg-slate-50:hover { background: rgba(120, 85, 40, 0.12); }

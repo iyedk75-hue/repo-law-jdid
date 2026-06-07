@@ -10,11 +10,18 @@ export default function GuestLayout({ children, isAdminLogin = false }) {
   useLocale(); // ensure locale context is active
 
   useEffect(() => {
+    // Auth pages have their own dedicated theme (theme-*-auth); the in-app
+    // dark-mode toggle must not bleed onto them. Suspend it here and restore
+    // the user's preference when leaving the guest area.
+    document.body.classList.remove('dark-mode');
     document.body.classList.add('theme-guest');
     document.body.classList.toggle('theme-admin-auth', isAdminLogin);
     document.body.classList.toggle('theme-candidate-auth', !isAdminLogin);
     return () => {
       document.body.classList.remove('theme-guest', 'theme-admin-auth', 'theme-candidate-auth');
+      if (localStorage.getItem('massar-dark') === '1') {
+        document.body.classList.add('dark-mode');
+      }
     };
   }, [isAdminLogin]);
 

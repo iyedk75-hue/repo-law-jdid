@@ -39,9 +39,9 @@ export default function CandidatesIndex() {
 
   const search = searchParams.get('q') || '';
   const schoolId = searchParams.get('auto_school_id') || '';
-  const rawPerPage = parseInt(searchParams.get('per_page') || String(DEFAULT_PAGE_SIZE), 10);
-  const page = parseInt(searchParams.get('page') || '1', 10);
-  const perPage = normalizePageSize(rawPerPage);
+  // Pagination is kept in component state (not the URL).
+  const [page, setPage] = useState(1);
+  const [perPage, setPerPage] = useState(DEFAULT_PAGE_SIZE);
   const [searchInput, setSearchInput] = useState(search);
   const displayedCurrentCandidates = search ? total : (schoolQuota?.current_candidates ?? 0);
 
@@ -49,23 +49,18 @@ export default function CandidatesIndex() {
     setSearchInput(search);
   }, [search]);
 
+  // Reset to the first page whenever the search/school filter changes.
+  useEffect(() => {
+    setPage(1);
+  }, [search, schoolId]);
+
   const buildFilterParams = (nextSearch = searchInput, nextSchoolId = schoolId) => {
     const params = new URLSearchParams();
     const trimmedSearch = nextSearch.trim();
     if (trimmedSearch) params.set('q', trimmedSearch);
     if (nextSchoolId) params.set('auto_school_id', nextSchoolId);
-    if (perPage !== DEFAULT_PAGE_SIZE) params.set('per_page', String(perPage));
     return params;
   };
-
-  useEffect(() => {
-    const currentPerPage = searchParams.get('per_page');
-    if (!currentPerPage || currentPerPage === String(perPage)) return;
-    const params = new URLSearchParams(searchParams);
-    if (perPage === DEFAULT_PAGE_SIZE) params.delete('per_page');
-    else params.set('per_page', String(perPage));
-    setSearchParams(params, { replace: true });
-  }, [perPage, searchParams, setSearchParams]);
 
   useEffect(() => {
     let cancelled = false;
@@ -105,7 +100,7 @@ export default function CandidatesIndex() {
     }, 300);
 
     return () => window.clearTimeout(timeoutId);
-  }, [searchInput, search, schoolId, perPage, setSearchParams]);
+  }, [searchInput, search, schoolId, setSearchParams]);
 
   const handleSearch = (e) => {
     e.preventDefault();
@@ -117,19 +112,15 @@ export default function CandidatesIndex() {
   };
 
   const handlePageChange = (p) => {
-    const params = new URLSearchParams(searchParams);
-    if (p > 1) params.set('page', String(p)); else params.delete('page');
-    setSearchParams(params);
+    setPage(p > 1 ? p : 1);
   };
 
   const handlePageSizeChange = (nextSize) => {
-    const params = new URLSearchParams(searchParams);
-    if (nextSize !== DEFAULT_PAGE_SIZE) params.set('per_page', String(nextSize)); else params.delete('per_page');
-    params.delete('page');
-    setSearchParams(params);
+    setPerPage(normalizePageSize(nextSize));
+    setPage(1);
   };
 
-  const resetHref = perPage !== DEFAULT_PAGE_SIZE ? `${adminBasePath}/candidates?per_page=${perPage}` : `${adminBasePath}/candidates`;
+  const resetHref = `${adminBasePath}/candidates`;
 
   const handleDeactivate = async (id) => {
     if (!window.confirm(t('ui.admin_candidates.deactivate_confirm'))) return;
