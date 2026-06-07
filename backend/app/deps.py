@@ -58,7 +58,7 @@ def decode_token(token: str) -> str | None:
         return None
 
 
-async def _user_from_token(token: str, request: Request | None = None) -> User:
+async def _user_from_token(token: str, request: Request | None = None, verifier: str | None = None) -> User:
     try:
         payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
     except JWTError:
@@ -88,7 +88,7 @@ async def _user_from_token(token: str, request: Request | None = None) -> User:
         if exp < datetime.now(timezone.utc):
             await active.delete()
             raise HTTPException(status_code=401, detail="Session expirée")
-        verifier_cookie = request.cookies.get(settings.SESSION_VERIFIER_COOKIE_NAME) if request else None
+        verifier_cookie = verifier or (request.cookies.get(settings.SESSION_VERIFIER_COOKIE_NAME) if request else None)
         verifier_hash = active.session_verifier_hash
         if not verifier_cookie or not verifier_hash:
             await active.delete()
@@ -103,11 +103,40 @@ async def _user_from_token(token: str, request: Request | None = None) -> User:
     return user
 
 
+def _bearer_token(request: Request | None) -> str | None:
+    """Extract a bearer token from the Authorization header (mobile clients)."""
+    if request is None:
+        return None
+    auth = request.headers.get("authorization", "")
+    if auth.lower().startswith("bearer "):
+        token = auth[7:].strip()
+        return token or None
+    return None
+
+
+async def _user_from_bearer(request: Request) -> User:
+    """Resolve a user from a mobile bearer token.
+
+    Mobile apps cannot use HTTP-only cookies, so they send the JWT in the
+    Authorization header and the session verifier in the X-Session-Verifier
+    header. The single-device / device-id checks in _user_from_token are reused
+    unchanged (device id already comes from the X-Device-Id header).
+    """
+    bearer = _bearer_token(request)
+    if not bearer:
+        raise HTTPException(status_code=401, detail="Not authenticated")
+    return await _user_from_token(bearer, request, verifier=request.headers.get("x-session-verifier"))
+
+
 async def _user_from_cookie(request: Request, cookie_name: str) -> User:
     token = request.cookies.get(cookie_name)
-    if not token:
-        raise HTTPException(status_code=401, detail="Not authenticated")
-    return await _user_from_token(token, request)
+    if token:
+        return await _user_from_token(token, request)
+    # Mobile bearer fallback. Role isolation is still enforced by the downstream
+    # require_candidate / require_school_admin guards on each route.
+    if _bearer_token(request):
+        return await _user_from_bearer(request)
+    raise HTTPException(status_code=401, detail="Not authenticated")
 
 
 async def get_current_user(request: Request) -> User:
@@ -115,7 +144,14 @@ async def get_current_user(request: Request) -> User:
         token = request.cookies.get(cookie_name)
         if token:
             return await _user_from_token(token, request)
+    if _bearer_token(request):
+        return await _user_from_bearer(request)
     raise HTTPException(status_code=401, detail="Not authenticated")
+
+
+async def get_current_user_bearer(request: Request) -> User:
+    """Strict bearer auth – used by the mobile auth router (logout / user)."""
+    return await _user_from_bearer(request)
 
 
 async def get_current_candidate_user(request: Request) -> User:
@@ -132,9 +168,11 @@ async def get_current_super_admin_user(request: Request) -> User:
 
 async def get_current_admin_or_super_user(request: Request) -> User:
     token = request.cookies.get(ADMIN_TOKEN_COOKIE) or request.cookies.get(SUPER_ADMIN_TOKEN_COOKIE)
-    if not token:
-        raise HTTPException(status_code=401, detail="Not authenticated")
-    return await _user_from_token(token, request)
+    if token:
+        return await _user_from_token(token, request)
+    if _bearer_token(request):
+        return await _user_from_bearer(request)
+    raise HTTPException(status_code=401, detail="Not authenticated")
 
 
 async def require_admin(user: User = Depends(get_current_admin_or_super_user)) -> User:
@@ -159,6 +197,17 @@ async def require_candidate(user: User = Depends(get_current_candidate_user)) ->
     if user.role != "candidate":
         raise HTTPException(status_code=403, detail="Candidate access required")
     return user
+
+def is_eligible_for_driving(user: User) -> bool:
+    """Whether a candidate should receive driving-lesson notifications / pop-up.
+
+    INTERIM: any candidate is eligible so the planning feature is testable now.
+    Once the super-admin account-type selector ships, flip the body to:
+        return user.account_type == "conduite"
+    The `account_type` field is already stored and serialized.
+    """
+    return user.role == "candidate"
+
 
 async def clear_user_sessions(user_id: PydanticObjectId):
     await ActiveSession.find(ActiveSession.user_id == user_id).delete()

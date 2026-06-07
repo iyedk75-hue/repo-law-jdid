@@ -5,6 +5,7 @@ from beanie import PydanticObjectId
 from jose import JWTError, jwt
 
 from app.config import get_settings
+from app.ratelimit import limiter
 from app.deps import (
     hash_password,
     verify_password,
@@ -180,6 +181,7 @@ async def _record_login(user: User, request: Request):
 def _user_out(u: User) -> dict:
     return UserOut(id=str(u.id), name=u.name, email=u.email, phone=u.phone,
                    role=u.role, status=u.status, gender=u.gender,
+                   account_type=getattr(u, "account_type", "code"),
                    profile_avatar_url=u.profile_avatar_url).model_dump()
 
 
@@ -249,6 +251,7 @@ async def _mark_password_confirmed_for_current_session(request: Request) -> None
 
 
 @router.post("/login", response_model=LoginResponse)
+@limiter.limit("60/minute")
 async def login(body: LoginRequest, request: Request, response: Response):
     user = await _find_user_by_email_or_phone(body.email)
     if not user or not verify_password(body.password, user.password_hash):
@@ -269,6 +272,7 @@ async def login(body: LoginRequest, request: Request, response: Response):
 
 
 @router.post("/admin/login", response_model=LoginResponse)
+@limiter.limit("60/minute")
 async def admin_login(body: LoginRequest, request: Request, response: Response):
     user = await _find_user_by_email_or_phone(body.email)
     if not user or not verify_password(body.password, user.password_hash):
@@ -289,6 +293,7 @@ async def admin_login(body: LoginRequest, request: Request, response: Response):
 
 
 @router.post("/super-admin/login", response_model=LoginResponse)
+@limiter.limit("60/minute")
 async def super_admin_login(body: LoginRequest, request: Request, response: Response):
     user = await _find_user_by_email_or_phone(body.email)
     if not user or not verify_password(body.password, user.password_hash):
@@ -309,6 +314,7 @@ async def super_admin_login(body: LoginRequest, request: Request, response: Resp
 
 
 @router.post("/register", response_model=LoginResponse)
+@limiter.limit("15/minute")
 async def register(body: RegisterRequest, request: Request, response: Response):
     if body.password != body.password_confirmation:
         raise HTTPException(status_code=422, detail={"errors": {"password": ["Passwords don't match"]}})
@@ -339,12 +345,14 @@ async def register(body: RegisterRequest, request: Request, response: Response):
 
 
 @router.post("/forgot-password")
-async def forgot_password(body: ForgotPasswordRequest):
+@limiter.limit("6/minute")
+async def forgot_password(body: ForgotPasswordRequest, request: Request):
     return {"status": "Reset link sent if email exists"}
 
 
 @router.post("/reset-password", status_code=204)
-async def reset_password(body: ResetPasswordRequest):
+@limiter.limit("12/minute")
+async def reset_password(body: ResetPasswordRequest, request: Request):
     if body.password != body.password_confirmation:
         raise HTTPException(status_code=422, detail={"errors": {"password": ["Passwords don't match"]}})
     user = await User.find_one(User.email == body.email)

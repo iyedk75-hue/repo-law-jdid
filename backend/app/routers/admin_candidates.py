@@ -244,7 +244,8 @@ async def create(
     await candidate.insert()
     return UserOut(id=str(candidate.id), name=candidate.name, email=candidate.email,
                    phone=candidate.phone, role=candidate.role, status=candidate.status,
-                   gender=candidate.gender, profile_avatar_url=candidate.profile_avatar_url).model_dump()
+                   gender=candidate.gender, account_type=getattr(candidate, "account_type", "code"),
+                   profile_avatar_url=candidate.profile_avatar_url).model_dump()
 
 
 @router.get("/{candidate_id}")
@@ -277,6 +278,7 @@ async def show(candidate_id: str, user: User = Depends(require_admin)):
         "candidate": {
             "id": str(candidate.id), "name": candidate.name, "email": candidate.email,
             "phone": candidate.phone, "status": candidate.status,
+            "account_type": getattr(candidate, "account_type", "code"),
             "auto_school_name": school_name,
             "registered_at": utc_iso(candidate.created_at),
             "quiz_sessions_count": len(sessions),
@@ -313,7 +315,8 @@ async def edit_form(candidate_id: str, user: User = Depends(require_admin)):
         schools = [s for s in schools if s]
     out = UserOut(id=str(candidate.id), name=candidate.name, email=candidate.email,
                   phone=candidate.phone, role=candidate.role, status=candidate.status,
-                  gender=candidate.gender, profile_avatar_url=candidate.profile_avatar_url).model_dump()
+                  gender=candidate.gender, account_type=getattr(candidate, "account_type", "code"),
+                  profile_avatar_url=candidate.profile_avatar_url).model_dump()
     return {"candidate": out, "schools": [{"id": str(s.id), "name": s.name} for s in schools]}
 
 
@@ -323,6 +326,7 @@ async def update(
     name: str = Form(""), email: str = Form(""), phone: str = Form(""),
     auto_school_id: str | None = Form(None),
     gender: str = Form(""), status: str = Form(""),
+    account_type: str = Form(""),
     password: str = Form(""),
     remove_profile_photo: str = Form(""),
     profile_photo: UploadFile | None = File(None),
@@ -363,6 +367,14 @@ async def update(
         candidate.phone = phone
     if gender:
         candidate.gender = gender
+    # Account type (code | conduite) — super-admin only. The selector UI ships later;
+    # the endpoint already accepts it so that future change needs no backend work.
+    if account_type:
+        if user.role != "super_admin":
+            raise HTTPException(status_code=403, detail="Only super admin can change account type")
+        if account_type not in ("code", "conduite"):
+            raise HTTPException(status_code=422, detail={"errors": {"account_type": ["Type invalide"]}})
+        candidate.account_type = account_type
     if status:
         if user.role != "super_admin":
             raise HTTPException(status_code=403, detail="Only super admin can change candidate status")
@@ -399,7 +411,8 @@ async def update(
         await clear_user_sessions(candidate.id)
     return UserOut(id=str(candidate.id), name=candidate.name, email=candidate.email,
                    phone=candidate.phone, role=candidate.role, status=candidate.status,
-                   gender=candidate.gender, profile_avatar_url=candidate.profile_avatar_url).model_dump()
+                   gender=candidate.gender, account_type=getattr(candidate, "account_type", "code"),
+                   profile_avatar_url=candidate.profile_avatar_url).model_dump()
 
 
 @router.patch("/{candidate_id}/deactivate")

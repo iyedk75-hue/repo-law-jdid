@@ -39,6 +39,10 @@ class User(Document):
     gender: Optional[str] = None
     profile_avatar_url: Optional[str] = None
     email_verified_at: Optional[datetime] = None
+    # "code" (code de la route) | "conduite" (driving). Gates driving-lesson
+    # notifications. The super-admin selector that sets this ships later; the
+    # field + serialization are in place so it works without backend changes.
+    account_type: Optional[str] = "code"
     auto_school_id: Optional[PydanticObjectId] = None
     created_at: datetime = Field(default_factory=_now)
     updated_at: datetime = Field(default_factory=_now)
@@ -88,6 +92,38 @@ class ExamSchedule(Document):
 
     class Settings:
         name = "exam_schedules"
+
+
+# ────────────────────────── Car (driving-school vehicle) ──────────────
+class Car(Document):
+    auto_school_id: PydanticObjectId
+    name: str
+    plate: Optional[str] = None
+    color: str = "#2563eb"  # hex; used for the agenda column/bar
+    is_active: bool = True
+    created_at: datetime = Field(default_factory=_now)
+    updated_at: datetime = Field(default_factory=_now)
+
+    class Settings:
+        name = "cars"
+
+
+# ────────────────────────── Driving Session (agenda lesson) ──────────────
+class DrivingSession(Document):
+    auto_school_id: PydanticObjectId
+    car_id: PydanticObjectId
+    user_id: PydanticObjectId  # candidate
+    date: str  # "YYYY-MM-DD" (school-local day)
+    start_min: int  # minutes from midnight (e.g. 480 = 08:00)
+    end_min: int  # exclusive; must be > start_min
+    status: str = "scheduled"  # scheduled | done | cancelled
+    note: Optional[str] = None
+    created_by: Optional[PydanticObjectId] = None
+    created_at: datetime = Field(default_factory=_now)
+    updated_at: datetime = Field(default_factory=_now)
+
+    class Settings:
+        name = "driving_sessions"
 
 
 # ────────────────────────── Question Option (embedded) ──────────────

@@ -15,8 +15,12 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 from jose import JWTError, jwt
 
+from slowapi import _rate_limit_exceeded_handler
+from slowapi.errors import RateLimitExceeded
+
 from app.config import get_settings
 from app.database import init_db
+from app.ratelimit import limiter
 from app.models.models import ActiveSession
 from app.deps import (
     require_school_admin,
@@ -27,19 +31,24 @@ from app.deps import (
 )
 from app.routers import (
     admin_candidates,
+    admin_cars,
     admin_courses,
     admin_dashboard,
     admin_exams,
+    admin_insights,
     admin_logs,
+    admin_planning,
     admin_questions,
     admin_school_admins,
     admin_schools,
     admin_settings,
     auth,
+    auth_mobile,
     candidate,
     candidate_courses,
     candidate_notifications,
     profile,
+    support,
 )
 
 
@@ -96,6 +105,11 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(title="Massar API", lifespan=lifespan)
 settings = get_settings()
+
+# Rate limiting (slowapi). Per-route limits are declared on the auth/public
+# endpoints; this registers the limiter + the 429 handler.
+app.state.limiter = limiter
+app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
 
 if settings.FORCE_HTTPS:
     app.add_middleware(HTTPSRedirectMiddleware)
@@ -260,15 +274,18 @@ ADMIN_PREFIX = "/api/admin"
 SUPER_ADMIN_PREFIX = "/api/super-admin"
 
 app.include_router(auth.router, prefix=API_PREFIX)
+app.include_router(auth_mobile.router, prefix=API_PREFIX)
 
 # Shared admin routes — school admin at /api/admin, super admin at /api/super-admin
-_shared = [admin_dashboard.router, admin_candidates.router]
+_shared = [admin_dashboard.router, admin_candidates.router, admin_insights.router]
 for r in _shared:
     app.include_router(r, prefix=ADMIN_PREFIX, dependencies=[Depends(require_school_admin)])
     app.include_router(r, prefix=SUPER_ADMIN_PREFIX, dependencies=[Depends(require_super_admin)])
 
-# School admin–only routes (exams)
+# School admin–only routes (exams, cars, driving-lesson planning)
 app.include_router(admin_exams.router, prefix=ADMIN_PREFIX, dependencies=[Depends(require_school_admin)])
+app.include_router(admin_cars.router, prefix=ADMIN_PREFIX, dependencies=[Depends(require_school_admin)])
+app.include_router(admin_planning.router, prefix=ADMIN_PREFIX, dependencies=[Depends(require_school_admin)])
 
 # Super admin–only routes (questions, courses, schools, school-admins)
 app.include_router(admin_questions.router, prefix=SUPER_ADMIN_PREFIX)
@@ -283,6 +300,7 @@ app.include_router(candidate.router, prefix=API_PREFIX)
 app.include_router(candidate_courses.router, prefix=API_PREFIX)
 app.include_router(candidate_notifications.router, prefix=API_PREFIX)
 app.include_router(profile.router, prefix=API_PREFIX)
+app.include_router(support.router, prefix=API_PREFIX)
 
 # ─── Static / uploads ─────────────────
 uploads_dir = os.path.join(os.path.dirname(__file__), "..", "uploads")

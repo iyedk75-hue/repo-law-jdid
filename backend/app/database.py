@@ -11,6 +11,7 @@ async def init_db():
         Question, QuestionOption, QuizAnswer, QuizSession,
         Course, CourseResource, LoginLog,
         Notification, ActiveSession, AppSettings,
+        Car, DrivingSession,
     )
     client = AsyncIOMotorClient(settings.MONGODB_URL)
     await init_beanie(
@@ -20,5 +21,6 @@ async def init_db():
             Question, QuestionOption, QuizAnswer, QuizSession,
             Course, CourseResource, LoginLog,
             Notification, ActiveSession, AppSettings,
+            Car, DrivingSession,
         ],
     )

@@ -44,6 +44,7 @@ class UserOut(BaseModel):
     role: str
     status: str
     gender: Optional[str] = None
+    account_type: Optional[str] = "code"  # "code" | "conduite" (ground-prep)
     profile_avatar_url: Optional[str] = None
     default_male_avatar: str = "/avatars/male.png"
     default_female_avatar: str = "/avatars/female.png"
@@ -241,6 +242,39 @@ class PasswordUpdateRequest(BaseModel):
 
 class DeleteAccountRequest(BaseModel):
     password: str
+
+
+# ─────────────────── Car ───────────────────
+class CarCreate(BaseModel):
+    name: str
+    plate: Optional[str] = None
+    color: str = "#2563eb"
+
+
+class CarUpdate(BaseModel):
+    name: Optional[str] = None
+    plate: Optional[str] = None
+    color: Optional[str] = None
+    is_active: Optional[bool] = None
+
+
+# ─────────────────── Driving Session ───────────────────
+class DrivingSessionCreate(BaseModel):
+    car_id: str
+    user_id: str
+    date: str  # YYYY-MM-DD
+    start_min: int
+    end_min: int
+    note: Optional[str] = None
+
+
+class DrivingSessionUpdate(BaseModel):
+    car_id: Optional[str] = None
+    date: Optional[str] = None
+    start_min: Optional[int] = None
+    end_min: Optional[int] = None
+    status: Optional[str] = None
+    note: Optional[str] = None
 
 
 # ─────────────────── Pagination ───────────────────

@@ -6,12 +6,15 @@ from datetime import datetime, timezone
 from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.deps import require_candidate
+from app.deps import require_candidate, is_eligible_for_driving
 from app.datetime_utils import utc_iso
 from app.pagination import DEFAULT_PAGE_SIZE, normalize_per_page
 from app.models.models import (
     AppSettings,
+    AutoSchool,
+    Car,
     Course,
+    DrivingSession,
     ExamSchedule,
     Question,
     QuestionOption,
@@ -103,6 +106,32 @@ async def dashboard(user: User = Depends(require_candidate)):
         ex = exam_rows[0]
         next_exam = {"id": str(ex.id), "exam_date": str(ex.exam_date), "note": ex.note}
 
+    # Next upcoming driving lesson (gated by account type — see is_eligible_for_driving).
+    next_driving_session = None
+    if is_eligible_for_driving(user):
+        today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+        ds_rows = await DrivingSession.find(
+            DrivingSession.user_id == user.id,
+            DrivingSession.status == "scheduled",
+            DrivingSession.date >= today,
+        ).sort(+DrivingSession.date, +DrivingSession.start_min).limit(1).to_list()
+        if ds_rows:
+            ds = ds_rows[0]
+            car = await Car.get(ds.car_id)
+            next_driving_session = {
+                "id": str(ds.id),
+                "date": ds.date,
+                "start_min": ds.start_min,
+                "end_min": ds.end_min,
+                "car_name": car.name if car else "",
+            }
+
+    # School the candidate belongs to (shown on the candidate dashboard).
+    school_name = ""
+    if user.auto_school_id:
+        school = await AutoSchool.get(user.auto_school_id)
+        school_name = school.name if school else ""
+
     # Access is granted when the super admin has activated the account (status = active)
     can_access_learning = user.status == "active"
 
@@ -119,11 +148,13 @@ async def dashboard(user: User = Depends(require_candidate)):
         }
 
     return {
+        "schoolName": school_name,
         "quizSessions": quiz_count,
         "completedQuizzes": completed,
         "averageScore": round(float(avg_score), 1) if avg_score else 0,
         "coursesAvailable": course_count,
         "nextExam": next_exam,
+        "nextDrivingSession": next_driving_session,
         "canAccessLearning": can_access_learning,
         "hasQuestions": has_questions,
         "lastQuiz": last_quiz_session,
@@ -226,6 +257,11 @@ async def _build_chapters_response(user: User, selected_chapter: str):
         if final_sessions:
             final_avg = round(sum(s.score for s in final_sessions) / len(final_sessions), 1)
 
+        # Final exam is locked until the candidate has completed at least one
+        # serie in every chapter that has questions.
+        incomplete_chapters = [k for k, v in available.items() if v["attempts"] == 0]
+        final_locked = len(incomplete_chapters) > 0
+
         available["final_exam"] = {
             "label": "الامتحان النهائي",
             "count": min(settings.final_exam_question_count, total_all_questions),
@@ -236,6 +272,9 @@ async def _build_chapters_response(user: User, selected_chapter: str):
             "cover_image_url": None,
             "related_course_url": None,
             "is_final_exam": True,
+            "locked": final_locked,
+            "required_chapters": len(available),
+            "remaining_chapters": len(incomplete_chapters),
         }
 
     final_exam_item = available.pop("final_exam", None)
@@ -333,6 +372,21 @@ async def quiz_start(body: dict, user: User = Depends(require_candidate)):
     if user.status != "active":
         raise HTTPException(status_code=403, detail="account_not_active")
     chapter = body.get("chapter", "")
+
+    # The final exam is gated: every chapter with questions must have at least
+    # one completed serie first.
+    if chapter == "final_exam":
+        cat_rows = await Question.aggregate(
+            [{"$match": {"is_active": True}}, {"$group": {"_id": "$category"}}]
+        ).to_list()
+        for row in cat_rows:
+            done = await QuizSession.find(
+                QuizSession.user_id == user.id,
+                QuizSession.question_category == row["_id"],
+                QuizSession.status == "completed",
+            ).count()
+            if done == 0:
+                raise HTTPException(status_code=403, detail="final_exam_locked")
 
     existing = await QuizSession.find(
         QuizSession.user_id == user.id, QuizSession.status == "in_progress"
