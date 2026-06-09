@@ -5,7 +5,7 @@ keeps the grid math and overlap checks to simple integers and avoids timezone bu
 """
 
 import re
-from datetime import datetime, timezone
+from datetime import date as date_cls, datetime, timedelta, timezone
 
 from beanie import PydanticObjectId
 from bson.errors import InvalidId
@@ -50,6 +50,15 @@ def _session_out(s: DrivingSession) -> dict:
         "status": s.status,
         "note": s.note,
     }
+
+
+async def _attach_names(sessions) -> list[dict]:
+    user_ids = list({s.user_id for s in sessions})
+    name_by_id = {}
+    if user_ids:
+        for u in await User.find({"_id": {"$in": user_ids}}).to_list():
+            name_by_id[u.id] = u.name
+    return [{**_session_out(s), "user_name": name_by_id.get(s.user_id, "")} for s in sessions]
 
 
 def _validate_times(start_min: int, end_min: int) -> None:
@@ -101,30 +110,40 @@ async def _assert_no_overlap(car_id, date, start_min, end_min, exclude_id=None):
 
 
 @router.get("")
-async def index(date: str = Query(...), user: User = Depends(require_admin)):
+async def index(date: str = Query(...), view: str = Query("day"), user: User = Depends(require_admin)):
     school_id = _school_id(user)
     date = _validate_date(date)
-
     cars = await Car.find(Car.auto_school_id == school_id, Car.is_active == True).sort(+Car.created_at).to_list()
+    cars_out = [{"id": str(c.id), "name": c.name, "plate": c.plate, "color": c.color} for c in cars]
+
+    if view == "week":
+        y, m, d = map(int, date.split("-"))
+        monday = date_cls(y, m, d) - timedelta(days=date_cls(y, m, d).weekday())
+        days = [(monday + timedelta(days=i)).isoformat() for i in range(7)]
+        sessions = await DrivingSession.find(
+            DrivingSession.auto_school_id == school_id,
+            {"date": {"$in": days}},
+        ).to_list()
+        return {
+            "view": "week",
+            "date": date,
+            "range": {"start": days[0], "end": days[6]},
+            "days": days,
+            "cars": cars_out,
+            "sessions": await _attach_names(sessions),
+            "day_start_min": DAY_START_MIN,
+            "day_end_min": DAY_END_MIN,
+        }
+
     sessions = await DrivingSession.find(
         DrivingSession.auto_school_id == school_id,
         DrivingSession.date == date,
     ).to_list()
-
-    # Resolve candidate names for the bars.
-    user_ids = list({s.user_id for s in sessions})
-    name_by_id = {}
-    if user_ids:
-        for u in await User.find({"_id": {"$in": user_ids}}).to_list():
-            name_by_id[u.id] = u.name
-
     return {
+        "view": "day",
         "date": date,
-        "cars": [{"id": str(c.id), "name": c.name, "plate": c.plate, "color": c.color} for c in cars],
-        "sessions": [
-            {**_session_out(s), "user_name": name_by_id.get(s.user_id, "")}
-            for s in sessions
-        ],
+        "cars": cars_out,
+        "sessions": await _attach_names(sessions),
         "day_start_min": DAY_START_MIN,
         "day_end_min": DAY_END_MIN,
     }

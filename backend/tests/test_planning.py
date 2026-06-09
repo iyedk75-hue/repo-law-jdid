@@ -173,3 +173,27 @@ async def test_planning_rejects_non_conduite_candidate(client, seeded_db):
     }, headers=headers)
     assert res.status_code == 422, res.text
     assert "candidate_not_conduite" in res.text
+
+
+@pytest.mark.asyncio
+async def test_planning_week_view_returns_7_days(client, seeded_db):
+    headers = await _admin_headers(client)
+    car = await _make_car(client, headers)
+    candidate = seeded_db["candidate"]  # conduite
+
+    for d, start in [("2026-06-08", 480), ("2026-06-10", 600)]:
+        r = await client.post("/api/admin/driving-sessions", json={
+            "car_id": car["id"], "user_id": str(candidate.id), "date": d,
+            "start_min": start, "end_min": start + 60,
+        }, headers=headers)
+        assert r.status_code == 200, r.text
+
+    # 2026-06-09 is a Tuesday -> week is Mon 06-08 .. Sun 06-14
+    res = await client.get("/api/admin/driving-sessions?date=2026-06-09&view=week", headers=headers)
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["view"] == "week"
+    assert len(body["days"]) == 7
+    assert body["range"] == {"start": "2026-06-08", "end": "2026-06-14"}
+    assert len(body["sessions"]) == 2
+    assert all("user_name" in s for s in body["sessions"])
