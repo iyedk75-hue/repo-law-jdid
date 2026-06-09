@@ -174,6 +174,7 @@ async def create(
     auto_school_id: str = Form(...), password: str = Form(...),
     password_confirmation: str = Form(...),
     gender: str = Form(""),
+    account_type: str = Form("code"),
     profile_photo: UploadFile | None = File(None),
     user: User = Depends(require_admin),
 ):
@@ -226,10 +227,15 @@ async def create(
                 detail=f"School has reached its candidate quota ({max_candidates})."
             )
 
+    if account_type not in ("code", "conduite"):
+        raise HTTPException(status_code=422, detail={"errors": {"account_type": ["Type invalide"]}})
+    if account_type != "code" and user.role != "super_admin":
+        raise HTTPException(status_code=403, detail="Only super admin can set account type")
+
     candidate = User(
         name=name, email=email or None, phone=phone or None, auto_school_id=parsed_school_id,
         password_hash=hash_password(password), role="candidate",
-        status="active", gender=gender or None,
+        status="active", gender=gender or None, account_type=account_type,
     )
     if profile_photo and profile_photo.filename:
         allowed = {"image/jpeg", "image/png", "image/webp"}
