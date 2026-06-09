@@ -203,6 +203,11 @@ async def create(
         if existing_phone:
             raise HTTPException(status_code=422, detail={"errors": {"phone": ["Phone already taken"]}})
 
+    if account_type not in ("code", "conduite"):
+        raise HTTPException(status_code=422, detail={"errors": {"account_type": ["Type invalide"]}})
+    if account_type != "code" and user.role != "super_admin":
+        raise HTTPException(status_code=403, detail="Only super admin can set account type")
+
     # Quota check
     try:
         parsed_school_id = PydanticObjectId(auto_school_id)
@@ -226,11 +231,6 @@ async def create(
                 status_code=403,
                 detail=f"School has reached its candidate quota ({max_candidates})."
             )
-
-    if account_type not in ("code", "conduite"):
-        raise HTTPException(status_code=422, detail={"errors": {"account_type": ["Type invalide"]}})
-    if account_type != "code" and user.role != "super_admin":
-        raise HTTPException(status_code=403, detail="Only super admin can set account type")
 
     candidate = User(
         name=name, email=email or None, phone=phone or None, auto_school_id=parsed_school_id,
