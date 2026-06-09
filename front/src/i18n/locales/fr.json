@@ -681,6 +681,8 @@
       "candidate_search": "Rechercher un candidat…",
       "only_conduite_hint": "Seuls les candidats « conduite » peuvent être assignés.",
       "no_conduite_results": "Aucun candidat « conduite » trouvé.",
+      "view_day": "Jour",
+      "view_week": "Semaine",
       "car": "Voiture",
       "start": "Début",
       "end": "Fin",

@@ -32,6 +32,9 @@ export default function PlanningIndex() {
   const locale = i18n.language === 'ar' ? 'ar-TN' : 'fr-FR';
 
   const [date, setDate] = useState(todayStr());
+  const [view, setView] = useState('day');
+  const [weekDays, setWeekDays] = useState([]);
+  const [weekRange, setWeekRange] = useState(null);
   const [cars, setCars] = useState([]);
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -42,15 +45,17 @@ export default function PlanningIndex() {
   const loadDay = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await api.get(`${apiBasePath}/driving-sessions?date=${date}`);
+      const data = await api.get(`${apiBasePath}/driving-sessions?date=${date}&view=${view}`);
       setCars(data.cars || []);
       setSessions(data.sessions || []);
+      setWeekDays(data.days || []);
+      setWeekRange(data.range || null);
     } catch {
-      setCars([]); setSessions([]);
+      setCars([]); setSessions([]); setWeekDays([]); setWeekRange(null);
     } finally {
       setLoading(false);
     }
-  }, [apiBasePath, date]);
+  }, [apiBasePath, date, view]);
 
   useEffect(() => { loadDay(); }, [loadDay]);
 
@@ -67,6 +72,9 @@ export default function PlanningIndex() {
 
   const openCreate = (carId, startMin) => {
     setLesson({ mode: 'create', carId, startMin, endMin: Math.min(startMin + 60, DAY_END), candidate: null, note: '', error: null });
+  };
+  const openCreateWeek = (dateStr, startMin) => {
+    setLesson({ mode: 'create', carId: cars[0]?.id || '', startMin, endMin: Math.min(startMin + 60, DAY_END), candidate: null, note: '', date: dateStr, error: null });
   };
   const openEdit = (s) => {
     setLesson({
@@ -97,13 +105,25 @@ export default function PlanningIndex() {
 
           {/* Date navigation */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm sm:px-5">
-            <h3 className="text-base font-bold capitalize text-slate-800 sm:text-lg">{dateLabel}</h3>
+            <h3 className="text-base font-bold capitalize text-slate-800 sm:text-lg">
+              {view === 'week' && weekRange ? `${weekRange.start} → ${weekRange.end}` : dateLabel}
+            </h3>
             <div className="flex items-center gap-2">
-              <button onClick={() => setDate((d) => shiftDate(d, -1))} className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:bg-slate-50">
+              <div className="flex items-center gap-1 rounded-full border border-slate-200 p-1">
+                <button type="button" onClick={() => setView('day')}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${view === 'day' ? 'bg-slate-800 text-white' : 'text-slate-600'}`}>
+                  {t('ui.admin_planning.view_day')}
+                </button>
+                <button type="button" onClick={() => setView('week')}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${view === 'week' ? 'bg-slate-800 text-white' : 'text-slate-600'}`}>
+                  {t('ui.admin_planning.view_week')}
+                </button>
+              </div>
+              <button onClick={() => setDate((d) => shiftDate(d, view === 'week' ? -7 : -1))} className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:bg-slate-50">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4"><path d="M15 18l-6-6 6-6" /></svg>
               </button>
               <button onClick={() => setDate(todayStr())} className="rounded-full border border-slate-200 px-4 py-1.5 text-xs font-semibold text-slate-600 transition hover:bg-slate-50">{t('ui.admin_planning.today')}</button>
-              <button onClick={() => setDate((d) => shiftDate(d, 1))} className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:bg-slate-50">
+              <button onClick={() => setDate((d) => shiftDate(d, view === 'week' ? 7 : 1))} className="flex h-8 w-8 items-center justify-center rounded-full border border-slate-200 text-slate-500 transition hover:bg-slate-50">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="h-4 w-4"><path d="M9 18l6-6-6-6" /></svg>
               </button>
             </div>
@@ -116,6 +136,8 @@ export default function PlanningIndex() {
               <p className="text-sm text-slate-400">{t('ui.admin_planning.no_cars_hint')}</p>
               <button onClick={() => setCarsOpen(true)} className="btn-admin-entry mt-1">{t('ui.admin_planning.add_car')}</button>
             </div>
+          ) : view === 'week' ? (
+            <WeekGrid days={weekDays} cars={cars} sessions={sessions} onSlot={openCreateWeek} onBar={openEdit} locale={locale} />
           ) : (
             <DayGrid cars={cars} sessionsByCar={sessionsByCar} onSlot={openCreate} onBar={openEdit} />
           )}
@@ -160,6 +182,74 @@ function useIsMobile(query = '(max-width: 640px)') {
     return () => mq.removeEventListener('change', handler);
   }, [query]);
   return isMobile;
+}
+
+/* ── Week grid (days as columns, sessions colored by car) ──────────── */
+function WeekGrid({ days, cars, sessions, onSlot, onBar, locale }) {
+  const rows = Array.from({ length: ROWS });
+  const carById = Object.fromEntries(cars.map((c) => [c.id, c]));
+  const byDay = {};
+  for (const d of days) byDay[d] = [];
+  for (const s of sessions) (byDay[s.date] ||= []).push(s);
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap gap-3">
+        {cars.map((c) => (
+          <span key={c.id} className="inline-flex items-center gap-1.5 text-xs text-slate-500">
+            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: c.color }} />{c.name}
+          </span>
+        ))}
+      </div>
+      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+        <div className="flex min-w-full">
+          <div className="w-14 shrink-0 border-e border-slate-100 bg-slate-50/40">
+            <div style={{ height: HEADER_H }} className="border-b border-slate-100" />
+            {rows.map((_, i) => {
+              const m = DAY_START + i * STEP;
+              return (
+                <div key={i} className="border-t border-slate-100" style={{ height: ROW_H }}>
+                  {m % 60 === 0 && <span className="block px-1 pt-0.5 text-end text-[10px] font-semibold text-slate-400">{fmt(m)}</span>}
+                </div>
+              );
+            })}
+          </div>
+          <div className="flex min-w-0 flex-1">
+            {days.map((d) => {
+              const [y, mo, dy] = d.split('-').map(Number);
+              const label = new Date(y, mo - 1, dy).toLocaleDateString(locale, { weekday: 'short', day: 'numeric' });
+              return (
+                <div key={d} className="flex min-w-[120px] flex-1 flex-col border-s border-slate-100">
+                  <div style={{ height: HEADER_H }} className="border-b border-slate-100 px-2 py-2">
+                    <p className="truncate text-xs font-bold capitalize text-slate-700">{label}</p>
+                  </div>
+                  <div className="relative" style={{ height: ROWS * ROW_H }}>
+                    {rows.map((_, i) => (
+                      <div key={i} onClick={() => onSlot(d, DAY_START + i * STEP)}
+                        className="cursor-pointer border-t border-slate-100 transition hover:bg-blue-50/60" style={{ height: ROW_H }} />
+                    ))}
+                    {(byDay[d] || []).map((s) => {
+                      const top = ((s.start_min - DAY_START) / STEP) * ROW_H;
+                      const height = ((s.end_min - s.start_min) / STEP) * ROW_H;
+                      const car = carById[s.car_id];
+                      const cancelled = s.status === 'cancelled';
+                      return (
+                        <button key={s.id} onClick={(e) => { e.stopPropagation(); onBar(s); }}
+                          className="absolute inset-x-1 overflow-hidden rounded-lg px-1.5 py-1 text-start text-[11px] text-white shadow-md transition hover:brightness-110"
+                          style={{ top: top + 2, height: Math.max(height - 4, 22), backgroundColor: cancelled ? '#94a3b8' : (car?.color || '#475569'), opacity: cancelled ? 0.7 : 1 }}>
+                          <p className="truncate font-bold leading-tight">{s.user_name}</p>
+                          <p className="truncate leading-tight opacity-90">{fmt(s.start_min)}</p>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
 }
 
 function DayGrid({ cars, sessionsByCar, onSlot, onBar }) {
@@ -303,7 +393,7 @@ function LessonForm({ apiBasePath, cars, date, state, set, startOpts, endOpts, q
     setSaving(true); set({ error: null });
     try {
       const payload = {
-        car_id: state.carId, user_id: state.candidate.id, date,
+        car_id: state.carId, user_id: state.candidate.id, date: state.date || date,
         start_min: state.startMin, end_min: state.endMin, note: state.note || null,
       };
       if (state.mode === 'create') {
