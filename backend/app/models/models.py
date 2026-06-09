@@ -43,6 +43,10 @@ class User(Document):
     # notifications. The super-admin selector that sets this ships later; the
     # field + serialization are in place so it works without backend changes.
     account_type: Optional[str] = "code"
+    # Pending account_type change requested by a school admin, awaiting super-admin approval.
+    pending_account_type: Optional[str] = None
+    pending_account_type_by: Optional[PydanticObjectId] = None
+    pending_account_type_at: Optional[datetime] = None
     auto_school_id: Optional[PydanticObjectId] = None
     created_at: datetime = Field(default_factory=_now)
     updated_at: datetime = Field(default_factory=_now)
@@ -259,6 +263,11 @@ class Notification(Document):
     message: str
     is_read: bool = False
     type: str = "general"  # exam_reminder | account_status | general
+    # Actionable notifications (e.g. super-admin approval requests).
+    action_type: Optional[str] = None  # e.g. "account_type_request"
+    ref_id: Optional[PydanticObjectId] = None  # the referenced entity (candidate)
+    status: Optional[str] = None  # "pending" | "approved" | "rejected" | "superseded"
+    meta: Optional[dict] = None
     created_at: datetime = Field(default_factory=_now)
 
     class Settings:
