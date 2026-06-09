@@ -50,6 +50,7 @@ def _phone_search_pattern(raw_query: str):
 @router.get("")
 async def index(
     q: str = "", auto_school_id: str | None = None,
+    account_type: str | None = None,
     page: int = Query(1, ge=1),
     per_page: int = Query(PER_PAGE, ge=1, le=50),
     user: User = Depends(require_admin),
@@ -71,6 +72,8 @@ async def index(
             filters.append(User.auto_school_id == PydanticObjectId(auto_school_id))
         except InvalidId:
             raise HTTPException(status_code=422, detail={"errors": {"auto_school_id": ["Invalid auto-school id"]}})
+    if account_type in ("code", "conduite"):
+        filters.append(User.account_type == account_type)
 
     total = await User.find(*filters).count()
     rows = await User.find(*filters).sort(-User.id).skip((page - 1) * per_page).limit(per_page).to_list()
@@ -119,6 +122,7 @@ async def index(
         data.append({
             "id": str(c.id), "name": c.name, "email": c.email, "phone": c.phone,
             "status": c.status, "auto_school_name": school_name,
+            "account_type": getattr(c, "account_type", "code"),
             "profile_avatar_url": c.profile_avatar_url,
         })
 

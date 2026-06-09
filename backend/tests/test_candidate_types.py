@@ -36,3 +36,25 @@ async def test_school_admin_cannot_set_conduite_on_create(client, seeded_db):
         "account_type": "conduite",
     }, headers=headers)
     assert res.status_code == 403, res.text
+
+
+@pytest.mark.asyncio
+async def test_candidates_filter_by_account_type(client, seeded_db):
+    from app.deps import hash_password
+    from app.models.models import User
+
+    school = seeded_db["school"]
+    await User(name="Conduite One", email="c1@test.tn", password_hash=hash_password(PASSWORD),
+               role="candidate", status="active", auto_school_id=school.id, account_type="conduite").insert()
+    await User(name="Code One", email="cc1@test.tn", password_hash=hash_password(PASSWORD),
+               role="candidate", status="active", auto_school_id=school.id, account_type="code").insert()
+
+    headers = await _admin_headers(client)
+    res = await client.get("/api/admin/candidates?account_type=conduite", headers=headers)
+    assert res.status_code == 200, res.text
+    rows = res.json()["candidates"]["data"]
+    names = [c["name"] for c in rows]
+    assert "Conduite One" in names
+    assert "Code One" not in names
+    row = next(c for c in rows if c["name"] == "Conduite One")
+    assert row["account_type"] == "conduite"
