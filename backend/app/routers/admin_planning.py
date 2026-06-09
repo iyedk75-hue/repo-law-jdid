@@ -137,6 +137,8 @@ async def create(body: DrivingSessionCreate, user: User = Depends(require_admin)
     _validate_times(body.start_min, body.end_min)
     car = await _owned_car(body.car_id, school_id)
     candidate = await _owned_candidate(body.user_id, school_id)
+    if candidate.account_type != "conduite":
+        raise HTTPException(status_code=422, detail={"errors": {"user_id": ["candidate_not_conduite"]}})
     await _assert_no_overlap(car.id, date, body.start_min, body.end_min)
 
     session = DrivingSession(

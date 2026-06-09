@@ -152,3 +152,24 @@ async def test_candidate_cannot_access_planning(client):
     headers = _bearer(login["access_token"], login["session_verifier"])
     res = await client.get("/api/admin/driving-sessions?date=2099-01-01", headers=headers)
     assert res.status_code in (401, 403)
+
+
+@pytest.mark.asyncio
+async def test_planning_rejects_non_conduite_candidate(client, seeded_db):
+    from app.deps import hash_password
+    from app.models.models import User
+
+    headers = await _admin_headers(client)
+    school = seeded_db["school"]
+    car = await _make_car(client, headers)
+    code_cand = await User(
+        name="Code Cand", email="codec@test.tn", password_hash=hash_password(PASSWORD),
+        role="candidate", status="active", auto_school_id=school.id, account_type="code",
+    ).insert()
+
+    res = await client.post("/api/admin/driving-sessions", json={
+        "car_id": car["id"], "user_id": str(code_cand.id), "date": "2026-06-10",
+        "start_min": 480, "end_min": 540,
+    }, headers=headers)
+    assert res.status_code == 422, res.text
+    assert "candidate_not_conduite" in res.text

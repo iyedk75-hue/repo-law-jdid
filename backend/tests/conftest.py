@@ -55,7 +55,7 @@ async def seeded_db():
     candidate = User(
         name="Candidat Test", email=CANDIDATE_EMAIL, phone="20000000",
         password_hash=hash_password(PASSWORD), role="candidate", status="active",
-        auto_school_id=school.id,
+        auto_school_id=school.id, account_type="conduite",
     )
     await candidate.insert()
 
