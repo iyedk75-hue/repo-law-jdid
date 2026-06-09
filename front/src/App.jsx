@@ -208,8 +208,8 @@ export default function App() {
     <RouteScrollReset />
     <Suspense fallback={<Loader />}>
     <Routes>
-      {/* Public */}
-      <Route path="/" element={<RedirectHome><Landing /></RedirectHome>} />
+      {/* Public — always the landing page, even when a session exists. */}
+      <Route path="/" element={<Landing />} />
 
       {/* Guest auth */}
       <Route path="/login" element={<GuestOnly><Login isAdminLogin={false} /></GuestOnly>} />
