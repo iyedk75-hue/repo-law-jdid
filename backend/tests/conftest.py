@@ -66,7 +66,13 @@ async def seeded_db():
     )
     await admin.insert()
 
-    return {"school": school, "candidate": candidate, "admin": admin}
+    super_admin = User(
+        name="Super Admin", email="super@test.tn",
+        password_hash=hash_password(PASSWORD), role="super_admin", status="active",
+    )
+    await super_admin.insert()
+
+    return {"school": school, "candidate": candidate, "admin": admin, "super_admin": super_admin}
 
 
 @pytest_asyncio.fixture
