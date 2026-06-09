@@ -33,8 +33,8 @@ export default function PlanningIndex() {
 
   const [date, setDate] = useState(todayStr());
   const [view, setView] = useState('day');
+  const [selectedDay, setSelectedDay] = useState(todayStr()); // active day within the week view
   const [weekDays, setWeekDays] = useState([]);
-  const [weekRange, setWeekRange] = useState(null);
   const [cars, setCars] = useState([]);
   const [sessions, setSessions] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -49,9 +49,8 @@ export default function PlanningIndex() {
       setCars(data.cars || []);
       setSessions(data.sessions || []);
       setWeekDays(data.days || []);
-      setWeekRange(data.range || null);
     } catch {
-      setCars([]); setSessions([]); setWeekDays([]); setWeekRange(null);
+      setCars([]); setSessions([]); setWeekDays([]);
     } finally {
       setLoading(false);
     }
@@ -59,22 +58,27 @@ export default function PlanningIndex() {
 
   useEffect(() => { loadDay(); }, [loadDay]);
 
+  // The selected day follows the anchor date (changes on prev/next/today/toggle);
+  // clicking a day-chip in week view sets it independently.
+  useEffect(() => { setSelectedDay(date); }, [date]);
+
+  // In week view the fetched `sessions` span the whole week; show only the
+  // selected day's sessions in the grid (cars × time).
   const sessionsByCar = useMemo(() => {
+    const list = view === 'week' ? sessions.filter((s) => s.date === selectedDay) : sessions;
     const map = {};
-    sessions.forEach((s) => { (map[s.car_id] ||= []).push(s); });
+    list.forEach((s) => { (map[s.car_id] ||= []).push(s); });
     return map;
-  }, [sessions]);
+  }, [sessions, view, selectedDay]);
 
   const dateLabel = useMemo(() => {
-    const [y, m, d] = date.split('-').map(Number);
+    const src = view === 'week' ? selectedDay : date;
+    const [y, m, d] = src.split('-').map(Number);
     return new Date(y, m - 1, d).toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-  }, [date, locale]);
+  }, [date, selectedDay, view, locale]);
 
-  const openCreate = (carId, startMin) => {
-    setLesson({ mode: 'create', carId, startMin, endMin: Math.min(startMin + 60, DAY_END), candidate: null, note: '', error: null });
-  };
-  const openCreateWeek = (dateStr, startMin) => {
-    setLesson({ mode: 'create', carId: cars[0]?.id || '', startMin, endMin: Math.min(startMin + 60, DAY_END), candidate: null, note: '', date: dateStr, error: null });
+  const openCreate = (carId, startMin, dateOverride) => {
+    setLesson({ mode: 'create', carId, startMin, endMin: Math.min(startMin + 60, DAY_END), candidate: null, note: '', date: dateOverride, error: null });
   };
   const openEdit = (s) => {
     setLesson({
@@ -105,9 +109,7 @@ export default function PlanningIndex() {
 
           {/* Date navigation */}
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm sm:px-5">
-            <h3 className="text-base font-bold capitalize text-slate-800 sm:text-lg">
-              {view === 'week' && weekRange ? `${weekRange.start} → ${weekRange.end}` : dateLabel}
-            </h3>
+            <h3 className="text-base font-bold capitalize text-slate-800 sm:text-lg">{dateLabel}</h3>
             <div className="flex items-center gap-2">
               <div className="flex items-center gap-1 rounded-full border border-slate-200 p-1">
                 <button type="button" onClick={() => setView('day')}
@@ -137,7 +139,24 @@ export default function PlanningIndex() {
               <button onClick={() => setCarsOpen(true)} className="btn-admin-entry mt-1">{t('ui.admin_planning.add_car')}</button>
             </div>
           ) : view === 'week' ? (
-            <WeekGrid days={weekDays} cars={cars} sessions={sessions} onSlot={openCreateWeek} onBar={openEdit} locale={locale} />
+            <div className="space-y-3">
+              {/* Pick a day in the week — its grid (cars × time) shows below. */}
+              <div className="flex flex-wrap gap-2">
+                {weekDays.map((d) => {
+                  const [y, mo, dy] = d.split('-').map(Number);
+                  const label = new Date(y, mo - 1, dy).toLocaleDateString(locale, { weekday: 'short', day: 'numeric' });
+                  const count = sessions.filter((s) => s.date === d).length;
+                  const active = d === selectedDay;
+                  return (
+                    <button key={d} type="button" onClick={() => setSelectedDay(d)}
+                      className={`rounded-full px-3.5 py-1.5 text-xs font-semibold capitalize transition ${active ? 'bg-slate-800 text-white shadow' : 'border border-slate-200 bg-white text-slate-600 hover:bg-slate-50'}`}>
+                      {label}{count > 0 && <span className={`ms-1.5 ${active ? 'opacity-80' : 'text-blue-600'}`}>· {count}</span>}
+                    </button>
+                  );
+                })}
+              </div>
+              <DayGrid cars={cars} sessionsByCar={sessionsByCar} onSlot={(carId, startMin) => openCreate(carId, startMin, selectedDay)} onBar={openEdit} />
+            </div>
           ) : (
             <DayGrid cars={cars} sessionsByCar={sessionsByCar} onSlot={openCreate} onBar={openEdit} />
           )}
@@ -182,74 +201,6 @@ function useIsMobile(query = '(max-width: 640px)') {
     return () => mq.removeEventListener('change', handler);
   }, [query]);
   return isMobile;
-}
-
-/* ── Week grid (days as columns, sessions colored by car) ──────────── */
-function WeekGrid({ days, cars, sessions, onSlot, onBar, locale }) {
-  const rows = Array.from({ length: ROWS });
-  const carById = Object.fromEntries(cars.map((c) => [c.id, c]));
-  const byDay = {};
-  for (const d of days) byDay[d] = [];
-  for (const s of sessions) (byDay[s.date] ||= []).push(s);
-  return (
-    <div className="space-y-3">
-      <div className="flex flex-wrap gap-3">
-        {cars.map((c) => (
-          <span key={c.id} className="inline-flex items-center gap-1.5 text-xs text-slate-500">
-            <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: c.color }} />{c.name}
-          </span>
-        ))}
-      </div>
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
-        <div className="flex min-w-full">
-          <div className="w-14 shrink-0 border-e border-slate-100 bg-slate-50/40">
-            <div style={{ height: HEADER_H }} className="border-b border-slate-100" />
-            {rows.map((_, i) => {
-              const m = DAY_START + i * STEP;
-              return (
-                <div key={i} className="border-t border-slate-100" style={{ height: ROW_H }}>
-                  {m % 60 === 0 && <span className="block px-1 pt-0.5 text-end text-[10px] font-semibold text-slate-400">{fmt(m)}</span>}
-                </div>
-              );
-            })}
-          </div>
-          <div className="flex min-w-0 flex-1">
-            {days.map((d) => {
-              const [y, mo, dy] = d.split('-').map(Number);
-              const label = new Date(y, mo - 1, dy).toLocaleDateString(locale, { weekday: 'short', day: 'numeric' });
-              return (
-                <div key={d} className="flex min-w-[120px] flex-1 flex-col border-s border-slate-100">
-                  <div style={{ height: HEADER_H }} className="border-b border-slate-100 px-2 py-2">
-                    <p className="truncate text-xs font-bold capitalize text-slate-700">{label}</p>
-                  </div>
-                  <div className="relative" style={{ height: ROWS * ROW_H }}>
-                    {rows.map((_, i) => (
-                      <div key={i} onClick={() => onSlot(d, DAY_START + i * STEP)}
-                        className="cursor-pointer border-t border-slate-100 transition hover:bg-blue-50/60" style={{ height: ROW_H }} />
-                    ))}
-                    {(byDay[d] || []).map((s) => {
-                      const top = ((s.start_min - DAY_START) / STEP) * ROW_H;
-                      const height = ((s.end_min - s.start_min) / STEP) * ROW_H;
-                      const car = carById[s.car_id];
-                      const cancelled = s.status === 'cancelled';
-                      return (
-                        <button key={s.id} onClick={(e) => { e.stopPropagation(); onBar(s); }}
-                          className="absolute inset-x-1 overflow-hidden rounded-lg px-1.5 py-1 text-start text-[11px] text-white shadow-md transition hover:brightness-110"
-                          style={{ top: top + 2, height: Math.max(height - 4, 22), backgroundColor: cancelled ? '#94a3b8' : (car?.color || '#475569'), opacity: cancelled ? 0.7 : 1 }}>
-                          <p className="truncate font-bold leading-tight">{s.user_name}</p>
-                          <p className="truncate leading-tight opacity-90">{fmt(s.start_min)}</p>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-    </div>
-  );
 }
 
 function DayGrid({ cars, sessionsByCar, onSlot, onBar }) {
