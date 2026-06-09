@@ -76,7 +76,7 @@ export default function CandidatesEdit() {
                 </button>
               </header>
               {formError && <div className="flash-banner flash-banner-danger">{formError}</div>}
-              <CandidateForm candidate={candidate} schools={schools} canChooseSchool={isSuperAdmin} errors={errors} isEdit />
+              <CandidateForm candidate={candidate} schools={schools} canChooseSchool={isSuperAdmin} isSuperAdmin={isSuperAdmin} errors={errors} isEdit />
               <div className="pt-2">
                 <button type="submit" disabled={processing} className={candidateSubmitClass}>{t('ui.admin_candidates.save')}</button>
               </div>

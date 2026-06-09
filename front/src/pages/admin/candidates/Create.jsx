@@ -86,6 +86,7 @@ export default function CandidatesCreate() {
               <CandidateForm
                 schools={schools}
                 canChooseSchool={isSuperAdmin}
+                isSuperAdmin={isSuperAdmin}
                 errors={errors}
               />
               <div className="grid gap-4">

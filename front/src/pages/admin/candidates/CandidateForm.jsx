@@ -12,6 +12,7 @@ export default function CandidateForm({
   canChooseSchool = true,
   errors = {},
   isEdit = false,
+  isSuperAdmin = false,
   onSchoolChange = null,
 }) {
   const { t } = useTranslation();
@@ -126,6 +127,26 @@ export default function CandidateForm({
           ]}
         />
         <InputError messages={errors.gender} className="mt-2" />
+      </div>
+
+      <div>
+        <label className={candidateLabelClass}>{t('ui.admin_candidates.account_type')}</label>
+        {isSuperAdmin ? (
+          <Select
+            name="account_type"
+            className="profile-select-field mt-2"
+            defaultValue={candidate.account_type || 'code'}
+            options={[
+              { value: 'code', label: t('ui.admin_candidates.type_code') },
+              { value: 'conduite', label: t('ui.admin_candidates.type_conduite') },
+            ]}
+          />
+        ) : (
+          <div className={`${candidateFieldClass} flex items-center bg-white text-[#7c2d12]`}>
+            {t(`ui.admin_candidates.type_${candidate.account_type || 'code'}`)}
+          </div>
+        )}
+        <InputError messages={errors.account_type} className="mt-2" />
       </div>
 
       {isEdit && (
