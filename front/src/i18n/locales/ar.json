@@ -669,6 +669,8 @@
       "edit_lesson": "تعديل الحصة",
       "candidate": "المترشح",
       "candidate_search": "ابحث عن مترشح…",
+      "only_conduite_hint": "يمكن إسناد الحصص لمترشّحي «السياقة» فقط.",
+      "no_conduite_results": "لا يوجد مترشّح «سياقة».",
       "car": "السيارة",
       "start": "البداية",
       "end": "النهاية",

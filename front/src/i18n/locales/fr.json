@@ -679,6 +679,8 @@
       "edit_lesson": "Modifier la séance",
       "candidate": "Candidat",
       "candidate_search": "Rechercher un candidat…",
+      "only_conduite_hint": "Seuls les candidats « conduite » peuvent être assignés.",
+      "no_conduite_results": "Aucun candidat « conduite » trouvé.",
       "car": "Voiture",
       "start": "Début",
       "end": "Fin",

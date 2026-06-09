@@ -263,7 +263,7 @@ function LessonModal({ apiBasePath, cars, date, state, setState, onClose, onSave
     debounceRef.current = setTimeout(async () => {
       setSearching(true);
       try {
-        const data = await api.get(`${apiBasePath}/candidates?q=${encodeURIComponent(query.trim())}&per_page=15`);
+        const data = await api.get(`${apiBasePath}/candidates?q=${encodeURIComponent(query.trim())}&account_type=conduite&per_page=15`);
         setResults(data.candidates?.data || []);
       } catch { setResults([]); } finally { setSearching(false); }
     }, 300);
@@ -350,7 +350,8 @@ function LessonForm({ apiBasePath, cars, date, state, set, startOpts, endOpts, q
         ) : (
           <>
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('ui.admin_planning.candidate_search')} className={inputClass} autoFocus />
-            {(searching || results.length > 0) && (
+            <p className="mt-1 text-xs text-slate-400">{t('ui.admin_planning.only_conduite_hint')}</p>
+            {(searching || results.length > 0 || query.trim()) && (
               <div className="mt-1 max-h-44 overflow-y-auto rounded-xl border border-slate-200 bg-white shadow-sm">
                 {searching && <p className="px-3 py-2 text-xs text-slate-400">…</p>}
                 {results.map((c) => (
@@ -359,6 +360,9 @@ function LessonForm({ apiBasePath, cars, date, state, set, startOpts, endOpts, q
                     <span className="ml-2 text-xs text-slate-400">{c.email || c.phone}</span>
                   </button>
                 ))}
+                {!searching && query.trim() && results.length === 0 && (
+                  <p className="px-3 py-2 text-xs text-slate-400">{t('ui.admin_planning.no_conduite_results')}</p>
+                )}
               </div>
             )}
           </>
