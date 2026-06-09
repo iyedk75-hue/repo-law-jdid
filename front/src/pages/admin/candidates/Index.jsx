@@ -39,6 +39,7 @@ export default function CandidatesIndex() {
 
   const search = searchParams.get('q') || '';
   const schoolId = searchParams.get('auto_school_id') || '';
+  const accountType = searchParams.get('account_type') || '';
   // Pagination is kept in component state (not the URL).
   const [page, setPage] = useState(1);
   const [perPage, setPerPage] = useState(DEFAULT_PAGE_SIZE);
@@ -49,16 +50,17 @@ export default function CandidatesIndex() {
     setSearchInput(search);
   }, [search]);
 
-  // Reset to the first page whenever the search/school filter changes.
+  // Reset to the first page whenever the search/school/type filter changes.
   useEffect(() => {
     setPage(1);
-  }, [search, schoolId]);
+  }, [search, schoolId, accountType]);
 
   const buildFilterParams = (nextSearch = searchInput, nextSchoolId = schoolId) => {
     const params = new URLSearchParams();
     const trimmedSearch = nextSearch.trim();
     if (trimmedSearch) params.set('q', trimmedSearch);
     if (nextSchoolId) params.set('auto_school_id', nextSchoolId);
+    if (accountType) params.set('account_type', accountType);
     return params;
   };
 
@@ -69,6 +71,7 @@ export default function CandidatesIndex() {
     const params = new URLSearchParams();
     if (search) params.set('q', search);
     if (schoolId) params.set('auto_school_id', schoolId);
+    if (accountType) params.set('account_type', accountType);
     if (page > 1) params.set('page', String(page));
     if (perPage !== DEFAULT_PAGE_SIZE) params.set('per_page', String(perPage));
 
@@ -89,7 +92,7 @@ export default function CandidatesIndex() {
       }
     });
     return () => { cancelled = true; };
-  }, [search, schoolId, page, perPage]);
+  }, [search, schoolId, accountType, page, perPage]);
 
   useEffect(() => {
     const trimmedSearch = searchInput.trim();
@@ -209,6 +212,25 @@ export default function CandidatesIndex() {
                   />
                 </div>
               )}
+              <div className="flex flex-wrap items-center gap-3">
+                <label htmlFor="account_type" className="text-sm font-semibold text-slate-600">{t('ui.admin_candidates.filter_type')}</label>
+                <Select
+                  id="account_type"
+                  name="account_type"
+                  className="max-w-xs"
+                  value={accountType}
+                  onChange={(nextValue) => {
+                    const params = buildFilterParams(searchInput, schoolId);
+                    if (nextValue) params.set('account_type', nextValue); else params.delete('account_type');
+                    setSearchParams(params);
+                  }}
+                  options={[
+                    { value: '', label: t('ui.admin_candidates.all_types') },
+                    { value: 'code', label: t('ui.admin_candidates.type_code') },
+                    { value: 'conduite', label: t('ui.admin_candidates.type_conduite') },
+                  ]}
+                />
+              </div>
               <div className="candidate-search-main">
                 <AdminSearchField
                   value={searchInput}
@@ -216,7 +238,7 @@ export default function CandidatesIndex() {
                   placeholder={t('ui.admin_candidates.search_placeholder')}
                   submitLabel={t('ui.admin_candidates.search')}
                 />
-                {(search || schoolId) && (
+                {(search || schoolId || accountType) && (
                   <Link to={resetHref} className="btn-ghost">{t('ui.admin_candidates.reset')}</Link>
                 )}
               </div>
@@ -256,6 +278,9 @@ export default function CandidatesIndex() {
                         <div className="candidate-name">
                           <h3>{candidate.name}</h3>
                           <span className={`status-pill status-pill-${(candidate.status || 'active') === 'active' ? 'emerald' : 'slate'}`}>{statusLabel}</span>
+                          <span className={`status-pill status-pill-${candidate.account_type === 'conduite' ? 'amber' : 'slate'}`}>
+                            {t(`ui.admin_candidates.type_${candidate.account_type || 'code'}`)}
+                          </span>
                         </div>
                         <p className="candidate-meta">
                           <span>{candidate.email}</span>
