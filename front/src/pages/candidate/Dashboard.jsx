@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import AppLayout from '@/layouts/AppLayout';
 import { SkeletonDashboard } from '@/components/ui/Skeleton';
+import Modal from '@/components/ui/Modal';
 import api from '@/lib/api';
 import { parseApiDate } from '@/lib/datetime';
 
@@ -30,6 +31,7 @@ export default function CandidateDashboard() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const [data, setData] = useState(null);
+  const [showStats, setShowStats] = useState(false);
 
   useEffect(() => {
     api.get('/candidate/dashboard').then(setData);
@@ -292,18 +294,45 @@ export default function CandidateDashboard() {
             </div>
           </div>
 
-          {/* ═══ 5 · Per-Chapter Stats ═══ */}
-          <section className="cand-card cand-enter cand-d9 p-8">
-            <p className="cand-overline mb-8">{t('ui.candidate_dashboard.per_chapter_stats')}</p>
-            <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 lg:grid-cols-4">
-              {perChapterStats.map((ch) => (
-                <div key={ch.key} className="flex flex-col items-center text-center">
-                  <ProgressRing pct={Math.round(ch.avgScore)} size={110} stroke={10} color="#c2410c" label={ch.label} />
-                  <p className="mt-2 text-xs text-stone-400">{ch.count} {t('ui.candidate_dashboard.sessions_count').toLowerCase()}</p>
-                </div>
-              ))}
+          {/* ═══ 5 · Per-Chapter Stats — opens in a dialog ═══ */}
+          <button
+            type="button"
+            onClick={() => setShowStats(true)}
+            className="cand-card cand-lift cand-enter cand-d9 flex w-full items-center justify-between gap-4 p-6 text-start sm:p-8"
+          >
+            <div className="flex items-center gap-4">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
+                <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M3 3v18h18" /><path d="M18 17V9M13 17V5M8 17v-3" />
+                </svg>
+              </span>
+              <div>
+                <p className="text-base font-bold text-stone-800">{t('ui.candidate_dashboard.show_results')}</p>
+                <p className="text-xs text-stone-400">{t('ui.candidate_dashboard.per_chapter_stats')}</p>
+              </div>
             </div>
-          </section>
+            <svg className="h-5 w-5 text-stone-400 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6" /></svg>
+          </button>
+
+          <Modal show={showStats} onClose={() => setShowStats(false)} maxWidth="2xl">
+            <div className="p-6 sm:p-8">
+              <div className="mb-6 flex items-center justify-between gap-3">
+                <h3 className="cand-display text-2xl">{t('ui.candidate_dashboard.per_chapter_stats')}</h3>
+                <button type="button" onClick={() => setShowStats(false)} aria-label={t('ui.notifications.close', 'Fermer')}
+                  className="rounded-full p-1.5 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700">
+                  <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+                </button>
+              </div>
+              <div className="grid max-h-[65vh] grid-cols-2 gap-8 overflow-y-auto sm:grid-cols-3">
+                {perChapterStats.map((ch) => (
+                  <div key={ch.key} className="flex flex-col items-center text-center">
+                    <ProgressRing pct={Math.round(ch.avgScore)} size={110} stroke={10} color="#c2410c" label={ch.label} />
+                    <p className="mt-2 text-xs text-stone-400">{ch.count} {t('ui.candidate_dashboard.sessions_count').toLowerCase()}</p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </Modal>
 
           {/* ═══ 6 · Help Card ═══ */}
           <section className="cand-card-dark cand-grain cand-enter cand-d9 flex flex-col justify-between gap-6 p-8 sm:flex-row sm:items-center sm:p-10">
