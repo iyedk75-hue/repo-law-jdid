@@ -6,6 +6,7 @@ import AppLayout from '@/layouts/AppLayout';
 import ConfirmPopup from '@/components/ui/ConfirmPopup';
 import InputError from '@/components/ui/InputError';
 import Loader from '@/components/ui/Loader';
+import ScrollToggleButton from '@/components/ui/ScrollToggleButton';
 import api from '@/lib/api';
 
 const CHAPTER_DISPLAY_ORDER = {
@@ -49,7 +50,6 @@ export default function Quiz() {
   const [isRouteLoading, setIsRouteLoading] = useState(false);
   const audioRef = useRef(null);
   const chaptersGridRef = useRef(null);
-  const [scrolledDown, setScrolledDown] = useState(false);
   const completionTimeoutRef = useRef(null);
   const [chaptersGridMinHeight, setChaptersGridMinHeight] = useState(null);
   const hasLoadedQuizRef = useRef(false);
@@ -58,12 +58,6 @@ export default function Quiz() {
   const [timeLeft, setTimeLeft] = useState(null); // seconds remaining, null = no timer
   const timerIntervalRef = useRef(null);
   const autoSubmittingRef = useRef(false);
-
-  useEffect(() => {
-    const onScroll = () => setScrolledDown(window.scrollY > 200);
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
 
   const syncChaptersGridHeight = useCallback(() => {
     const node = chaptersGridRef.current;
@@ -100,14 +94,6 @@ export default function Quiz() {
       observer.disconnect();
     };
   }, [state, chapters, syncChaptersGridHeight]);
-
-  const handleScrollToggle = () => {
-    if (scrolledDown) {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    } else {
-      window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' });
-    }
-  };
 
   const clearTimer = useCallback(() => {
     if (timerIntervalRef.current) {
@@ -836,45 +822,7 @@ export default function Quiz() {
         </div>
       </div>
 
-      {/* Scroll toggle button */}
-      <button
-        type="button"
-        onClick={handleScrollToggle}
-        aria-label={scrolledDown ? 'Scroll to top' : 'Scroll to bottom'}
-        style={{
-          position: 'fixed',
-          bottom: '1.5rem',
-          insetInlineEnd: '1.5rem',
-          zIndex: 50,
-          width: '3rem',
-          height: '3rem',
-          borderRadius: '50%',
-          background: '#1c1917',
-          color: '#fff',
-          border: 'none',
-          cursor: 'pointer',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          boxShadow: '0 4px 14px rgba(0,0,0,0.35)',
-          transition: 'transform 0.25s ease, background 0.2s ease',
-        }}
-        onMouseEnter={e => (e.currentTarget.style.background = '#292524')}
-        onMouseLeave={e => (e.currentTarget.style.background = '#1c1917')}
-      >
-        <svg
-          style={{
-            width: '1.25rem',
-            height: '1.25rem',
-            transition: 'transform 0.35s cubic-bezier(0.4,0,0.2,1)',
-            transform: scrolledDown ? 'rotate(0deg)' : 'rotate(180deg)',
-          }}
-          viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5"
-          strokeLinecap="round" strokeLinejoin="round"
-        >
-          <path d="M18 15l-6-6-6 6" />
-        </svg>
-      </button>
+      <ScrollToggleButton />
     </AppLayout>
   );
 }

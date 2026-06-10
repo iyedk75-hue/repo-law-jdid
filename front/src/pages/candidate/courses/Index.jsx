@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useLocale } from '@/contexts/LocaleContext';
 import AppLayout from '@/layouts/AppLayout';
 import { SkeletonCourseGrid } from '@/components/ui/Skeleton';
+import ScrollToggleButton from '@/components/ui/ScrollToggleButton';
 import api from '@/lib/api';
 
 export default function CoursesIndex() {
@@ -134,6 +135,7 @@ export default function CoursesIndex() {
           </section>
         </div>
       </div>
+      <ScrollToggleButton />
     </AppLayout>
   );
 }

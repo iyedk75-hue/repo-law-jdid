@@ -7,6 +7,7 @@ import AppLayout from '@/layouts/AppLayout';
 import { SkeletonDetail } from '@/components/ui/Skeleton';
 import Select from '@/components/ui/Select';
 import PdfCanvasViewer from '@/components/PdfCanvasViewer';
+import ScrollToggleButton from '@/components/ui/ScrollToggleButton';
 import api from '@/lib/api';
 
 const MOBILE_BREAKPOINT = 768;
@@ -577,6 +578,7 @@ export default function CoursesShow() {
         </div>
       </div>
       {pdfFullscreen && pdfViewerPanel ? createPortal(pdfViewerPanel, document.body) : null}
+      <ScrollToggleButton />
     </AppLayout>
   );
 }
