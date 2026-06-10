@@ -42,6 +42,7 @@ from app.routers import (
     admin_school_admins,
     admin_schools,
     admin_settings,
+    super_admin_notifications,
     auth,
     auth_mobile,
     candidate,
@@ -138,6 +139,11 @@ ADMIN_WRITE_PREFIXES = ("/api/super-admin",)
 ADMIN_WRITE_EXEMPT_PATHS = {
     "/api/super-admin/login",
 }
+# Low-risk super-admin writes that should NOT require a password step-up
+# (e.g. approving/rejecting type-change requests from the notification bell).
+ADMIN_WRITE_EXEMPT_PREFIXES = (
+    "/api/super-admin/notifications",
+)
 
 
 def _get_auth_token(request: Request) -> str | None:
@@ -183,6 +189,8 @@ def _is_admin_write_request(request: Request) -> bool:
     if request.method not in ADMIN_WRITE_METHODS:
         return False
     if path in ADMIN_WRITE_EXEMPT_PATHS:
+        return False
+    if path.startswith(ADMIN_WRITE_EXEMPT_PREFIXES):
         return False
     return path.startswith(ADMIN_WRITE_PREFIXES)
 
@@ -294,6 +302,7 @@ app.include_router(admin_schools.router, prefix=SUPER_ADMIN_PREFIX)
 app.include_router(admin_school_admins.router, prefix=SUPER_ADMIN_PREFIX)
 app.include_router(admin_logs.router, prefix=SUPER_ADMIN_PREFIX)
 app.include_router(admin_settings.router, prefix=SUPER_ADMIN_PREFIX)
+app.include_router(super_admin_notifications.router, prefix=SUPER_ADMIN_PREFIX)
 
 # Candidate & profile
 app.include_router(candidate.router, prefix=API_PREFIX)

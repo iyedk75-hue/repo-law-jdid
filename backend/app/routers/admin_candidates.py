@@ -3,6 +3,7 @@
 import os
 import re
 import uuid
+from datetime import datetime, timezone
 from bson.errors import InvalidId
 from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, HTTPException, Form, Query, UploadFile, File
@@ -10,13 +11,60 @@ from fastapi import APIRouter, Depends, HTTPException, Form, Query, UploadFile, 
 from app.deps import require_admin, hash_password, clear_user_sessions
 from app.datetime_utils import utc_iso
 from app.pagination import DEFAULT_PAGE_SIZE, normalize_per_page
-from app.models.models import AutoSchool, ExamSchedule, LoginLog, QuizSession, User
+from app.models.models import AutoSchool, ExamSchedule, LoginLog, Notification, QuizSession, User
 from app.schemas.schemas import UserOut
 
 UPLOAD_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "uploads", "avatars")
 
 router = APIRouter(prefix="/candidates", tags=["admin-candidates"])
 PER_PAGE = DEFAULT_PAGE_SIZE
+
+
+async def _resolve_pending_notifications(candidate_id, status: str) -> None:
+    await Notification.find(
+        Notification.ref_id == candidate_id,
+        Notification.action_type == "account_type_request",
+        Notification.status == "pending",
+    ).update({"$set": {"status": status, "is_read": True}})
+
+
+async def _clear_pending_account_type(candidate, status: str) -> None:
+    if candidate.pending_account_type:
+        candidate.pending_account_type = None
+        candidate.pending_account_type_by = None
+        candidate.pending_account_type_at = None
+        await _resolve_pending_notifications(candidate.id, status)
+
+
+async def _request_account_type_change(candidate, new_type: str, requester) -> None:
+    # Supersede any prior pending request, then record the new one + notify super admins.
+    await _resolve_pending_notifications(candidate.id, "superseded")
+    candidate.pending_account_type = new_type
+    candidate.pending_account_type_by = requester.id
+    candidate.pending_account_type_at = datetime.now(timezone.utc)
+    school_name = ""
+    if candidate.auto_school_id:
+        school = await AutoSchool.get(candidate.auto_school_id)
+        school_name = school.name if school else ""
+    supers = await User.find(User.role == "super_admin").to_list()
+    for sa in supers:
+        await Notification(
+            user_id=sa.id,
+            title="Demande de changement de type",
+            message=f"{requester.name} demande de passer {candidate.name} en « {new_type} ».",
+            type="account_type_request",
+            action_type="account_type_request",
+            ref_id=candidate.id,
+            status="pending",
+            meta={
+                "candidate_id": str(candidate.id),
+                "candidate_name": candidate.name,
+                "current_type": candidate.account_type,
+                "requested_type": new_type,
+                "requested_by_name": requester.name,
+                "school_name": school_name,
+            },
+        ).insert()
 
 
 def _scope_filter(user: User):
@@ -327,6 +375,7 @@ async def edit_form(candidate_id: str, user: User = Depends(require_admin)):
                   phone=candidate.phone, role=candidate.role, status=candidate.status,
                   gender=candidate.gender, account_type=getattr(candidate, "account_type", "code"),
                   profile_avatar_url=candidate.profile_avatar_url).model_dump()
+    out["pending_account_type"] = candidate.pending_account_type
     return {"candidate": out, "schools": [{"id": str(s.id), "name": s.name} for s in schools]}
 
 
@@ -377,14 +426,16 @@ async def update(
         candidate.phone = phone
     if gender:
         candidate.gender = gender
-    # Account type (code | conduite) — super-admin only. The selector UI ships later;
-    # the endpoint already accepts it so that future change needs no backend work.
+    # Account type (code | conduite): a super admin applies it directly; a school
+    # admin's change is recorded as a request for super-admin approval (Phase 2).
     if account_type:
-        if user.role != "super_admin":
-            raise HTTPException(status_code=403, detail="Only super admin can change account type")
         if account_type not in ("code", "conduite"):
             raise HTTPException(status_code=422, detail={"errors": {"account_type": ["Type invalide"]}})
-        candidate.account_type = account_type
+        if user.role == "super_admin":
+            candidate.account_type = account_type
+            await _clear_pending_account_type(candidate, "superseded")
+        elif account_type != candidate.account_type:
+            await _request_account_type_change(candidate, account_type, user)
     if status:
         if user.role != "super_admin":
             raise HTTPException(status_code=403, detail="Only super admin can change candidate status")
@@ -419,10 +470,12 @@ async def update(
     await candidate.save()
     if candidate.status == "inactive":
         await clear_user_sessions(candidate.id)
-    return UserOut(id=str(candidate.id), name=candidate.name, email=candidate.email,
-                   phone=candidate.phone, role=candidate.role, status=candidate.status,
-                   gender=candidate.gender, account_type=getattr(candidate, "account_type", "code"),
-                   profile_avatar_url=candidate.profile_avatar_url).model_dump()
+    out = UserOut(id=str(candidate.id), name=candidate.name, email=candidate.email,
+                  phone=candidate.phone, role=candidate.role, status=candidate.status,
+                  gender=candidate.gender, account_type=getattr(candidate, "account_type", "code"),
+                  profile_avatar_url=candidate.profile_avatar_url).model_dump()
+    out["pending_account_type"] = candidate.pending_account_type
+    return out
 
 
 @router.patch("/{candidate_id}/deactivate")
