@@ -22,10 +22,12 @@ export default function ScrollToggleButton() {
       onClick={handleToggle}
       aria-label={scrolledDown ? 'Scroll to top' : 'Scroll to bottom'}
       style={{
+        // Stacked just above the chat-widget FAB (fixed bottom-5 right-5),
+        // so the two don't overlap. Right-aligned in both LTR and RTL.
         position: 'fixed',
-        bottom: '1.5rem',
-        insetInlineEnd: '1.5rem',
-        zIndex: 50,
+        bottom: '5.5rem',
+        right: '1.25rem',
+        zIndex: 55,
         width: '3rem',
         height: '3rem',
         borderRadius: '50%',
