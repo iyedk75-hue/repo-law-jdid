@@ -1927,6 +1927,9 @@ body.dark-mode .cand-option-selected {
     0 0 0 3px rgba(249, 115, 22, 0.12),
     0 14px 28px -18px rgba(249, 115, 22, 0.45);
 }
+/* Answer text was near-black (text-[#1c1917]) → invisible on the dark option. */
+body.dark-mode .cand-option-text { color: #ece3d6; }
+body.dark-mode .cand-option-selected .cand-option-text { color: #fdba74; }
 body.dark-mode .cand-option:hover {
   background: rgba(40, 32, 22, 0.9);
   border-color: rgba(194, 65, 12, 0.4);

@@ -650,7 +650,7 @@ export default function Quiz() {
                         <span className="cand-option-badge peer-checked:bg-gradient-to-br peer-checked:from-[#c2410c] peer-checked:to-[#ea580c] peer-checked:text-white">
                           {option.option_id}
                         </span>
-                        <span className={`text-sm font-semibold transition-colors ${isSelected ? 'text-[#9a3412]' : 'text-[#1c1917]'}`}>
+                        <span className={`cand-option-text text-sm font-semibold transition-colors ${isSelected ? 'text-[#9a3412]' : 'text-[#1c1917]'}`}>
                           {option.text}
                         </span>
                         <span className={`cand-option-check ${isSelected ? 'cand-option-check-visible' : ''}`} aria-hidden="true">
