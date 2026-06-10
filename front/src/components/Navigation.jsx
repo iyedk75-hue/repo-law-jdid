@@ -1,9 +1,10 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import MassarLogo from '@/components/ui/MassarLogo';
 import LocaleSwitcher from '@/components/ui/LocaleSwitcher';
+import api from '@/lib/api';
 
 /* ── SVG icon helpers ─────────────────────────────────────────── */
 
@@ -88,12 +89,33 @@ function SidebarNavLink({ to, icon, label, active, onClick }) {
 
 export function Topbar({ onToggleMobile, onNotificationClick }) {
   const { t } = useTranslation();
-  const { user, logout, isCandidate } = useAuth();
+  const { user, logout, isCandidate, isSuperAdmin } = useAuth();
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('massar-dark') === '1');
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
+  const [notifs, setNotifs] = useState([]);
+  const [pendingCount, setPendingCount] = useState(0);
   const dropdownRef = useRef(null);
   const notifRef = useRef(null);
+
+  const loadNotifs = useCallback(async () => {
+    if (!isSuperAdmin) return;
+    try {
+      const data = await api.get('/super-admin/notifications');
+      setNotifs(data.notifications?.data || []);
+      setPendingCount(data.pendingCount || 0);
+    } catch { /* ignore */ }
+  }, [isSuperAdmin]);
+
+  useEffect(() => { loadNotifs(); }, [loadNotifs]);
+  useEffect(() => { if (notifOpen) loadNotifs(); }, [notifOpen, loadNotifs]);
+
+  const act = async (id, action) => {
+    try {
+      await api.post(`/super-admin/notifications/${id}/${action}`);
+      await loadNotifs();
+    } catch { /* ignore */ }
+  };
 
   useEffect(() => {
     document.body.classList.toggle('dark-mode', darkMode);
@@ -132,21 +154,43 @@ export function Topbar({ onToggleMobile, onNotificationClick }) {
               <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
               <path d="M13.73 21a2 2 0 0 1-3.46 0" />
             </svg>
-            <span className="absolute -top-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-blue-500 ring-2 ring-white" />
+            {isSuperAdmin && pendingCount > 0 && (
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">{pendingCount}</span>
+            )}
           </button>
           {!isCandidate && notifOpen && (
             <div className="topbar-notif-dropdown">
               <div className="topbar-notif-header">
-                <span className="topbar-notif-title">Notifications</span>
+                <span className="topbar-notif-title">{t('ui.notifications.title')}</span>
               </div>
-              <div className="topbar-notif-empty">
-                <svg className="topbar-notif-empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                  <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-                </svg>
-                <p className="topbar-notif-empty-text">Pas de notifications pour le moment</p>
-                <p className="topbar-notif-empty-sub">Vous serez notifié ici dès qu'il y a une activité.</p>
-              </div>
+              {notifs.length === 0 ? (
+                <div className="topbar-notif-empty">
+                  <svg className="topbar-notif-empty-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                  </svg>
+                  <p className="topbar-notif-empty-text">{t('ui.notifications.empty')}</p>
+                </div>
+              ) : (
+                <div className="max-h-80 overflow-y-auto">
+                  {notifs.map((n) => (
+                    <div key={n.id} className="border-b border-slate-100 px-3 py-2.5 last:border-0">
+                      <p className="text-sm font-semibold text-slate-800">{n.title}</p>
+                      <p className="mt-0.5 text-xs text-slate-500">{n.message}</p>
+                      {n.action_type === 'account_type_request' && n.status === 'pending' && (
+                        <div className="mt-2 flex flex-wrap items-center gap-2">
+                          <button onClick={() => act(n.id, 'approve')} className="rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-700">{t('ui.notifications.approve')}</button>
+                          <button onClick={() => act(n.id, 'reject')} className="rounded-full border border-rose-300 px-3 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50">{t('ui.notifications.reject')}</button>
+                          {n.ref_id && <Link to={`/super-admin/candidates/${n.ref_id}/edit`} onClick={() => setNotifOpen(false)} className="text-xs font-semibold text-blue-600 hover:underline">{t('ui.notifications.view_candidate')}</Link>}
+                        </div>
+                      )}
+                      {n.status && n.status !== 'pending' && (
+                        <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{n.status}</p>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           )}
         </div>

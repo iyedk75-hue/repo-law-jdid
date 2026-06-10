@@ -44,8 +44,11 @@ export default function CandidatesEdit() {
     setFormError('');
     const formData = new FormData(e.target);
     try {
-      await api.patch(`${apiBasePath}/candidates/${id}`, formData);
-      navigate(`${adminBasePath}/candidates/${id}`, { state: { flash: { status: t('ui.flash.candidate_updated') } } });
+      const data = await api.patch(`${apiBasePath}/candidates/${id}`, formData);
+      const flashMessage = (!isSuperAdmin && data?.pending_account_type)
+        ? t('ui.admin_candidates.request_sent')
+        : t('ui.flash.candidate_updated');
+      navigate(`${adminBasePath}/candidates/${id}`, { state: { flash: { status: flashMessage } } });
     } catch (err) {
       if (Object.keys(err.errors || {}).length > 0) {
         setErrors(err.errors);
