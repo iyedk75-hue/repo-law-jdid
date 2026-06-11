@@ -294,6 +294,9 @@ export default function CandidatesIndex() {
                     <div className="candidate-row-actions">
                       <Link to={`${adminBasePath}/candidates/${candidate.id}`} className="btn-ghost">{t('ui.admin_candidates.view')}</Link>
                       <Link to={`${adminBasePath}/candidates/${candidate.id}/edit`} className="btn-neutral">{t('ui.admin_candidates.edit')}</Link>
+                      {!isSuperAdmin && (
+                        <Link to={`${adminBasePath}/exams/create?candidate=${candidate.id}`} className="btn-admin-entry">{t('ui.admin_candidates.schedule_exam')}</Link>
+                      )}
                       {isSuperAdmin && (
                         <button onClick={() => handleForceLogout(candidate.id)} className="btn-warning" title={t('ui.admin_candidates.force_logout')}>{t('ui.admin_candidates.force_logout')}</button>
                       )}

@@ -47,7 +47,14 @@ async def create_form(user: User = Depends(require_admin)):
     scheduled_user_ids = {e.user_id for e in scheduled_exams}
 
     return {"candidates": [
-        {"id": str(c.id), "name": c.name, "has_scheduled": c.id in scheduled_user_ids}
+        {
+            "id": str(c.id),
+            "name": c.name,
+            "email": c.email,
+            "account_type": getattr(c, "account_type", "code"),
+            "profile_avatar_url": c.profile_avatar_url,
+            "has_scheduled": c.id in scheduled_user_ids,
+        }
         for c in candidates
     ]}
 
