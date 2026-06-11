@@ -298,20 +298,20 @@ export default function CandidateDashboard() {
           <button
             type="button"
             onClick={() => setShowStats(true)}
-            className="cand-card cand-lift cand-enter cand-d9 flex w-full items-center justify-between gap-4 p-6 text-start sm:p-8"
+            className="cand-lift cand-enter cand-d9 flex w-full items-center justify-between gap-4 rounded-[2rem] bg-gradient-to-r from-[#d97706] via-[#ea580c] to-[#f97316] p-6 text-start text-white shadow-[0_18px_40px_rgba(234,88,12,0.32)] transition sm:p-8"
           >
             <div className="flex items-center gap-4">
-              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-amber-50 text-amber-600">
-                <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white/20 text-white backdrop-blur-sm">
+                <svg className="h-6 w-6" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M3 3v18h18" /><path d="M18 17V9M13 17V5M8 17v-3" />
                 </svg>
               </span>
               <div>
-                <p className="text-base font-bold text-stone-800">{t('ui.candidate_dashboard.show_results')}</p>
-                <p className="text-xs text-stone-400">{t('ui.candidate_dashboard.per_chapter_stats')}</p>
+                <p className="text-lg font-extrabold">{t('ui.candidate_dashboard.show_results')}</p>
+                <p className="text-xs text-white/80">{t('ui.candidate_dashboard.per_chapter_stats')}</p>
               </div>
             </div>
-            <svg className="h-5 w-5 text-stone-400 rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6" /></svg>
+            <svg className="h-6 w-6 shrink-0 text-white rtl:rotate-180" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 18l6-6-6-6" /></svg>
           </button>
 
           <Modal show={showStats} onClose={() => setShowStats(false)} maxWidth="2xl">

@@ -25,6 +25,7 @@ function TypeBadge({ type, t }) {
 export default function CandidatePickerDialog({ open, onClose, candidates, selectedId, onSelect }) {
   const { t } = useTranslation();
   const [q, setQ] = useState('');
+  const [lightbox, setLightbox] = useState(null);
   const needle = q.trim().toLowerCase();
   const filtered = needle
     ? candidates.filter((c) => c.name.toLowerCase().includes(needle) || (c.email || '').toLowerCase().includes(needle))
@@ -59,7 +60,13 @@ export default function CandidatePickerDialog({ open, onClose, candidates, selec
                 selectedId === c.id ? 'border-amber-300 bg-amber-50' : 'border-slate-200 bg-white hover:border-amber-200 hover:bg-amber-50/40'
               }`}
             >
-              <CandidateAvatar url={c.profile_avatar_url} name={c.name} />
+              <span
+                onClick={(e) => { if (c.profile_avatar_url) { e.stopPropagation(); setLightbox(c.profile_avatar_url); } }}
+                className={c.profile_avatar_url ? 'cursor-zoom-in' : ''}
+                title={c.profile_avatar_url ? t('ui.admin_candidates.view_photo', 'Voir la photo') : undefined}
+              >
+                <CandidateAvatar url={c.profile_avatar_url} name={c.name} />
+              </span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
                   <p className="truncate font-semibold text-slate-800">{c.name}</p>
@@ -72,6 +79,12 @@ export default function CandidatePickerDialog({ open, onClose, candidates, selec
           ))}
         </div>
       </div>
+
+      {lightbox && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/80 p-6" onClick={() => setLightbox(null)}>
+          <img src={lightbox} alt="" className="max-h-[85vh] max-w-[90vw] rounded-2xl object-contain shadow-2xl" />
+        </div>
+      )}
     </Modal>
   );
 }
