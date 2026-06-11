@@ -15,6 +15,8 @@ export default function ExamsCreate() {
   const [searchParams] = useSearchParams();
   const presetCandidate = searchParams.get('candidate') || '';
   const locale = i18n.language === 'ar' ? 'ar-TN' : 'fr-FR';
+  // Came from a candidate's row → go back to the candidates list; otherwise to exams.
+  const returnTo = presetCandidate ? `${adminBasePath}/candidates` : `${adminBasePath}/exams`;
 
   const [candidates, setCandidates] = useState([]);
   const [selected, setSelected] = useState(null);
@@ -47,7 +49,7 @@ export default function ExamsCreate() {
     setErrors({});
     try {
       await api.post(`${apiBasePath}/exams`, { user_id: selected.id, exam_date: examDate, note });
-      navigate(`${adminBasePath}/exams`, { state: { flash: { status: t('ui.flash.exam_created') } } });
+      navigate(returnTo, { state: { flash: { status: t('ui.flash.exam_created') } } });
     } catch (err) {
       if (err.errors) setErrors(err.errors);
     } finally {
@@ -65,7 +67,7 @@ export default function ExamsCreate() {
         <p className="kicker">{t('ui.nav.exams')}</p>
         <h2 className="text-4xl font-extrabold tracking-tight text-slate-950">{t('ui.admin_exams.create_title')}</h2>
       </div>
-      <Link to={`${adminBasePath}/exams`} className="btn-ghost">{t('ui.common.back')}</Link>
+      <Link to={returnTo} className="btn-ghost">{t('ui.common.back')}</Link>
     </div>
   );
 
@@ -127,7 +129,7 @@ export default function ExamsCreate() {
 
               <div className="flex items-center gap-3">
                 <button type="submit" disabled={processing} className="btn-admin-entry">{t('ui.admin_exams.submit')}</button>
-                <Link to={`${adminBasePath}/exams`} className="btn-ghost">{t('ui.common.cancel')}</Link>
+                <Link to={returnTo} className="btn-ghost">{t('ui.common.cancel')}</Link>
               </div>
             </form>
           </div>
