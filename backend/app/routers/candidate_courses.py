@@ -3,7 +3,7 @@
 from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, HTTPException
 
-from app.deps import require_candidate
+from app.deps import require_candidate, ensure_code_phase
 from app.models.models import Course, CourseResource, User
 
 router = APIRouter(prefix="/candidate/courses", tags=["candidate-courses"])
@@ -78,6 +78,7 @@ def _scope_filters(user: User):
 async def index(user: User = Depends(require_candidate)):
     if user.status != "active":
         raise HTTPException(status_code=403, detail="account_not_active")
+    ensure_code_phase(user)
     filters = _scope_filters(user)
     total = await Course.find(*filters).count()
     rows = await Course.find(*filters).sort(-Course.id).to_list()
@@ -113,6 +114,7 @@ async def show(course_id: str, resource: str | None = None,
                user: User = Depends(require_candidate)):
     if user.status != "active":
         raise HTTPException(status_code=403, detail="account_not_active")
+    ensure_code_phase(user)
     filters = _scope_filters(user)
     course = await Course.find_one(Course.id == PydanticObjectId(course_id), *filters)
     if not course:

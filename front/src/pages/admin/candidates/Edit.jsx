@@ -48,7 +48,7 @@ export default function CandidatesEdit() {
       const flashMessage = (!isSuperAdmin && data?.pending_account_type)
         ? t('ui.admin_candidates.request_sent')
         : t('ui.flash.candidate_updated');
-      navigate(`${adminBasePath}/candidates/${id}`, { state: { flash: { status: flashMessage } } });
+      navigate(`${adminBasePath}/candidates`, { state: { flash: { status: flashMessage } } });
     } catch (err) {
       if (Object.keys(err.errors || {}).length > 0) {
         setErrors(err.errors);

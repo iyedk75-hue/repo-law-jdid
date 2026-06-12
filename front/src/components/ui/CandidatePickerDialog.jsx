@@ -31,8 +31,9 @@ const EXAM_STATUS_PILL = {
   scheduled: 'status-pill-blue',
 };
 
-/** Compact profile card shown on top of the picker (no navigation, no new tab). */
-function CandidatePreview({ preview, locale, onClose, onPick }) {
+/** Compact profile card shown on top of a dialog (no navigation, no new tab).
+ *  `onPick` is optional — omit it for a view-only preview. */
+export function CandidatePreview({ preview, locale, onClose, onPick }) {
   const { t } = useTranslation();
   const { c, loading, data } = preview;
   const cand = data?.candidate;
@@ -124,8 +125,8 @@ function CandidatePreview({ preview, locale, onClose, onPick }) {
 
         {/* Footer */}
         <div className="flex items-center gap-3 border-t border-slate-100 p-4">
-          <button type="button" onClick={onPick} className="btn-admin-entry flex-1">{t('ui.admin_candidates.pick_this')}</button>
-          <button type="button" onClick={onClose} className="btn-ghost">{t('ui.admin_candidates.back')}</button>
+          {onPick && <button type="button" onClick={onPick} className="btn-admin-entry flex-1">{t('ui.admin_candidates.pick_this')}</button>}
+          <button type="button" onClick={onClose} className={onPick ? 'btn-ghost' : 'btn-admin-entry flex-1'}>{t('ui.admin_candidates.back')}</button>
         </div>
       </div>
     </div>

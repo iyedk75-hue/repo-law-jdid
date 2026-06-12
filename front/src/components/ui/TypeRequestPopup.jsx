@@ -20,6 +20,11 @@ export default function TypeRequestPopup() {
   }, [isSuperAdmin]);
 
   const dismiss = () => { sessionStorage.setItem('type-requests-seen', '1'); setOpen(false); };
+  const review = () => {
+    dismiss();
+    // Open the topbar notifications panel (see Topbar listener).
+    window.dispatchEvent(new CustomEvent('massar:open-notifications'));
+  };
   if (!open) return null;
 
   return (
@@ -30,7 +35,7 @@ export default function TypeRequestPopup() {
         <p className="mt-2 text-sm text-slate-600">{t('ui.notifications.pending_popup_body', { count })}</p>
         <div className="mt-5 flex justify-center gap-3">
           <button onClick={dismiss} className="btn-ghost">{t('ui.notifications.later')}</button>
-          <button onClick={dismiss} className="btn-admin-entry">{t('ui.notifications.review')}</button>
+          <button onClick={review} className="btn-admin-entry">{t('ui.notifications.review')}</button>
         </div>
       </div>
     </div>

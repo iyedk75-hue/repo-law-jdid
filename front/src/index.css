@@ -331,6 +331,9 @@ body.theme-candidate-auth {
 }
 .app-sidebar-link:hover { background: rgba(255,255,255,0.14); color: #fff; }
 .app-sidebar-link-active { background: rgba(255,255,255,0.95); color: #1e3a8a; box-shadow: 0 8px 24px rgba(15,23,42,0.15); }
+/* Phase-locked item: visible but dimmed, inert. */
+.app-sidebar-link-locked { opacity: 0.38; cursor: not-allowed; }
+.app-sidebar-link-locked:hover { background: transparent; color: rgba(255,255,255,0.8); }
 .app-sidebar-link-text { @apply truncate; }
 
 /* Collapsed sidebar */
@@ -1189,9 +1192,10 @@ select.form-input-auth option {
 .candidate-card { @apply overflow-hidden rounded-2xl border border-slate-200/70 bg-white/90 shadow-lg transition-all duration-300; }
 .candidate-card:hover { transform: translateY(-6px); box-shadow: 0 24px 60px rgba(15,23,42,0.16); }
 .candidate-toolbar { @apply flex flex-col gap-4; }
-.candidate-search { @apply w-full lg:flex-1; }
-.candidate-search > * + * { @apply mt-3; }
-.candidate-search-main { @apply flex flex-wrap items-center gap-3; }
+.candidate-search { @apply w-full lg:flex lg:flex-1 lg:flex-wrap lg:items-center lg:gap-4; }
+.candidate-search > * + * { @apply mt-3 lg:mt-0; }
+/* On desktop the search field is pushed to the end (right), filters stay left. */
+.candidate-search-main { @apply flex flex-wrap items-center gap-3 lg:ms-auto lg:justify-end; }
 .candidate-search-main .admin-search-shell {
   flex: 0 1 500px;
   max-width: 100%;

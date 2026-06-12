@@ -232,8 +232,24 @@
 .massar-landing .feat h3 { font-size: 19.5px; font-weight: 700; margin-bottom: 8px; }
 .massar-landing .feat p { color: var(--muted); font-size: 15.5px; }
 
+/* ---------- Floating WhatsApp button ---------- */
+.massar-landing .wa-fab {
+  position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 60;
+  width: 60px; height: 60px; border-radius: 50%;
+  display: grid; place-items: center; color: #fff; background: #25D366;
+  box-shadow: 0 12px 28px rgba(37, 211, 102, .45); transition: background .15s, transform .15s;
+}
+.massar-landing .wa-fab:hover { background: #1fbf5b; transform: translateY(-2px); }
+.massar-landing .wa-fab svg { position: relative; width: 34px; height: 34px; }
+.massar-landing .wa-fab-dot {
+  position: absolute; top: 2px; right: 2px; width: 14px; height: 14px;
+  border-radius: 50%; background: #ef4444; border: 2px solid #fff;
+}
+
 /* ---------- App shots carousel ---------- */
 .massar-landing .shots { overflow: hidden; }
+/* Full-bleed track so the phones fill the whole width (no empty side margins). */
+.massar-landing .shots-bleed { max-width: 100%; margin: 0; padding-inline: clamp(20px, 4vw, 72px); }
 .massar-landing .shots-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
 .massar-landing .shots-nav { display: flex; gap: 10px; margin-bottom: 56px; }
 .massar-landing .shots-nav button {

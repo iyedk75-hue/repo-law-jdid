@@ -173,7 +173,7 @@ export default function CandidatesIndex() {
             )}
           />
           {schoolQuota && (
-            <div className="flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap justify-end gap-2">
               <div className="min-w-[8.5rem] rounded-xl border border-amber-100 bg-[linear-gradient(135deg,rgba(255,255,255,0.96)_0%,rgba(255,251,235,0.98)_100%)] px-3 py-2 shadow-[0_8px_18px_rgba(217,119,6,0.06)]">
                 <p className="text-[0.68rem] font-semibold uppercase tracking-[0.14em] text-amber-500">
                   {t('ui.admin_candidates.quota_limit_label')}

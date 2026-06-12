@@ -43,6 +43,7 @@ const Quiz = lazy(() => import('@/pages/candidate/Quiz'));
 const QuizHistory = lazy(() => import('@/pages/candidate/QuizHistory'));
 const CoursesIndex = lazy(() => import('@/pages/candidate/courses/Index'));
 const CoursesShow = lazy(() => import('@/pages/candidate/courses/Show'));
+const Driving = lazy(() => import('@/pages/candidate/Driving'));
 
 // Shared pages
 const Profile = lazy(() => import('@/pages/Profile'));
@@ -90,6 +91,20 @@ function RequireCandidate({ children }) {
     if (isSchoolAdmin) return <Navigate to="/admin/dashboard" replace />;
     return <Navigate to="/dashboard" replace />;
   }
+  return children;
+}
+
+/* Phase gates — learning is code-phase only; the driving agenda is conduite-only.
+   Used inside RequireCandidate, so the user is already resolved. */
+function RequireCodePhase({ children }) {
+  const { user } = useAuth();
+  if (user?.account_type === 'conduite') return <Navigate to="/dashboard" replace />;
+  return children;
+}
+
+function RequireConduite({ children }) {
+  const { user } = useAuth();
+  if (user?.account_type !== 'conduite') return <Navigate to="/dashboard" replace />;
   return children;
 }
 
@@ -225,10 +240,11 @@ export default function App() {
 
       {/* Candidate */}
       <Route path="/dashboard" element={<RequireCandidate><CandidateQuizLock><CandidateDashboard /></CandidateQuizLock></RequireCandidate>} />
-      <Route path="/quiz" element={<RequireCandidate><CandidateQuizLock><Quiz /></CandidateQuizLock></RequireCandidate>} />
-      <Route path="/quiz/history" element={<RequireCandidate><CandidateQuizLock><QuizHistory /></CandidateQuizLock></RequireCandidate>} />
-      <Route path="/courses" element={<RequireCandidate><CandidateQuizLock><CoursesIndex /></CandidateQuizLock></RequireCandidate>} />
-      <Route path="/courses/:id" element={<RequireCandidate><CandidateQuizLock><CoursesShow /></CandidateQuizLock></RequireCandidate>} />
+      <Route path="/quiz" element={<RequireCandidate><RequireCodePhase><CandidateQuizLock><Quiz /></CandidateQuizLock></RequireCodePhase></RequireCandidate>} />
+      <Route path="/quiz/history" element={<RequireCandidate><RequireCodePhase><CandidateQuizLock><QuizHistory /></CandidateQuizLock></RequireCodePhase></RequireCandidate>} />
+      <Route path="/courses" element={<RequireCandidate><RequireCodePhase><CandidateQuizLock><CoursesIndex /></CandidateQuizLock></RequireCodePhase></RequireCandidate>} />
+      <Route path="/courses/:id" element={<RequireCandidate><RequireCodePhase><CandidateQuizLock><CoursesShow /></CandidateQuizLock></RequireCodePhase></RequireCandidate>} />
+      <Route path="/driving" element={<RequireCandidate><RequireConduite><Driving /></RequireConduite></RequireCandidate>} />
 
       {/* School Admin */}
       <Route path="/admin/dashboard" element={<RequireSchoolAdmin><AdminDashboard /></RequireSchoolAdmin>} />

@@ -199,14 +199,18 @@ async def require_candidate(user: User = Depends(get_current_candidate_user)) ->
     return user
 
 def is_eligible_for_driving(user: User) -> bool:
-    """Whether a candidate should receive driving-lesson notifications / pop-up.
+    """Whether a candidate is in the driving phase (sessions agenda, notifications).
 
-    INTERIM: any candidate is eligible so the planning feature is testable now.
-    Once the super-admin account-type selector ships, flip the body to:
-        return user.account_type == "conduite"
-    The `account_type` field is already stored and serialized.
+    Granted once the super admin approved the account-type change to "conduite".
     """
-    return user.role == "candidate"
+    return user.role == "candidate" and getattr(user, "account_type", "code") == "conduite"
+
+
+def ensure_code_phase(user: User):
+    """Learning (quiz / courses / history) is reserved for the code phase —
+    blocked once the candidate moved to "conduite"."""
+    if is_eligible_for_driving(user):
+        raise HTTPException(status_code=403, detail="conduite_phase")
 
 
 async def clear_user_sessions(user_id: PydanticObjectId):

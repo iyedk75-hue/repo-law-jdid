@@ -36,6 +36,12 @@ const icons = {
       <path d="M7.5 15.5h.01" /><path d="M16.5 15.5h.01" />
     </svg>
   ),
+  driving: (
+    <svg className="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="2.5" />
+      <path d="M3.3 10.5C6 9.5 9 9 12 9s6 .5 8.7 1.5" /><path d="M12 14.5V21" /><path d="M9.8 13.8 4.6 18" /><path d="M14.2 13.8 19.4 18" />
+    </svg>
+  ),
   autoSchools: (
     <svg className="sidebar-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
       <path d="M3 21V7l9-4 9 4v14" /><path d="M9 21V11h6v10" />
@@ -76,7 +82,19 @@ const icons = {
 
 /* ── Helpers ───────────────────────────────────────────────────── */
 
-function SidebarNavLink({ to, icon, label, active, onClick }) {
+function SidebarNavLink({ to, icon, label, active, onClick, locked = false, lockedHint }) {
+  if (locked) {
+    // Visible but dimmed and inert — the phase the candidate is not in.
+    return (
+      <span className="app-sidebar-link app-sidebar-link-locked" title={lockedHint || label} aria-disabled="true">
+        {icon}
+        <span className="app-sidebar-link-text">{label}</span>
+        <svg className="ms-auto h-3.5 w-3.5 shrink-0 opacity-80" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+          <rect x="5" y="11" width="14" height="9" rx="2" /><path d="M8 11V7a4 4 0 0 1 8 0v4" />
+        </svg>
+      </span>
+    );
+  }
   return (
     <Link to={to} className={`app-sidebar-link${active ? ' app-sidebar-link-active' : ''}`} onClick={onClick} title={label}>
       {icon}
@@ -109,6 +127,13 @@ export function Topbar({ onToggleMobile, onNotificationClick }) {
 
   useEffect(() => { loadNotifs(); }, [loadNotifs]);
   useEffect(() => { if (notifOpen) loadNotifs(); }, [notifOpen, loadNotifs]);
+
+  // Let other parts of the app (e.g. the pending-requests popup) open this panel.
+  useEffect(() => {
+    const open = () => setNotifOpen(true);
+    window.addEventListener('massar:open-notifications', open);
+    return () => window.removeEventListener('massar:open-notifications', open);
+  }, []);
 
   const act = async (id, action) => {
     try {
@@ -250,6 +275,7 @@ export default function Navigation({ mobileOpen, onCloseMobile, collapsed }) {
   const closeMobile = () => onCloseMobile?.();
 
   const canAccessLearning = user && !isAdmin;
+  const isConduite = user?.account_type === 'conduite';
 
   const brandTarget = user
     ? (isAdmin ? `${adminBasePath}/dashboard` : '/dashboard')
@@ -281,9 +307,12 @@ export default function Navigation({ mobileOpen, onCloseMobile, collapsed }) {
             <SidebarNavLink to="/dashboard" icon={icons.dashboard} label={t('ui.nav.dashboard')} active={isRoute('/dashboard')} onClick={closeMobile} />
             {canAccessLearning && (
               <>
-                <SidebarNavLink to="/quiz" icon={icons.quiz} label={t('ui.nav.quiz')} active={isRoute('/quiz') && !isRoute('/quiz/history')} onClick={closeMobile} />
-                <SidebarNavLink to="/courses" icon={icons.courses} label={t('ui.nav.courses')} active={isRoute('/courses')} onClick={closeMobile} />
-                <SidebarNavLink to="/quiz/history" icon={icons.history} label={t('ui.nav.quiz_history')} active={isRoute('/quiz/history')} onClick={closeMobile} />
+                {/* Code phase: learning active. Conduite phase: learning dimmed+locked. */}
+                <SidebarNavLink to="/quiz" icon={icons.quiz} label={t('ui.nav.quiz')} active={isRoute('/quiz') && !isRoute('/quiz/history')} onClick={closeMobile} locked={isConduite} lockedHint={t('ui.nav.locked_conduite')} />
+                <SidebarNavLink to="/courses" icon={icons.courses} label={t('ui.nav.courses')} active={isRoute('/courses')} onClick={closeMobile} locked={isConduite} lockedHint={t('ui.nav.locked_conduite')} />
+                <SidebarNavLink to="/quiz/history" icon={icons.history} label={t('ui.nav.quiz_history')} active={isRoute('/quiz/history')} onClick={closeMobile} locked={isConduite} lockedHint={t('ui.nav.locked_conduite')} />
+                {/* Driving agenda: locked until the super admin approves the conduite type. */}
+                <SidebarNavLink to="/driving" icon={icons.driving} label={t('ui.nav.driving')} active={isRoute('/driving')} onClick={closeMobile} locked={!isConduite} lockedHint={t('ui.nav.locked_code')} />
               </>
             )}
           </>

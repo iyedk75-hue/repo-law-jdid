@@ -19,7 +19,22 @@ export default function ChatWidget() {
   const [pendingDest, setPendingDest] = useState(null);
   const [query, setQuery] = useState('');
   const [whatsapp, setWhatsapp] = useState(null);
+  const [fabHidden, setFabHidden] = useState(false);
   const scrollRef = useRef(null);
+
+  // Hide the floating button while scrolling down (so it never covers content
+  // like pagination on small screens); reveal it on scroll up or near the top.
+  useEffect(() => {
+    let lastY = window.scrollY;
+    const onScroll = () => {
+      const y = window.scrollY;
+      if (y > lastY && y > 150) setFabHidden(true);
+      else if (y < lastY - 4 || y < 80) setFabHidden(false);
+      lastY = y;
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const base = role === 'admin' ? adminBasePath : null;
 
@@ -86,7 +101,9 @@ export default function ChatWidget() {
       {/* Floating button */}
       <button
         onClick={() => setOpen((v) => !v)}
-        className="fixed bottom-5 right-5 z-[60] flex h-14 w-14 items-center justify-center rounded-full bg-blue-600 text-white shadow-xl shadow-blue-600/30 transition hover:bg-blue-700"
+        className={`fixed bottom-5 right-5 z-[60] flex h-14 w-14 items-center justify-center rounded-full bg-blue-600 text-white shadow-xl shadow-blue-600/30 transition-all duration-300 hover:bg-blue-700 ${
+          fabHidden && !open ? 'pointer-events-none translate-y-24 opacity-0' : 'translate-y-0 opacity-100'
+        }`}
         aria-label={t('ui.chatbot.title')}
       >
         {open ? (

@@ -6,7 +6,7 @@ from datetime import datetime, timezone
 from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.deps import require_candidate, is_eligible_for_driving
+from app.deps import require_candidate, is_eligible_for_driving, ensure_code_phase
 from app.datetime_utils import utc_iso
 from app.pagination import DEFAULT_PAGE_SIZE, normalize_per_page
 from app.models.models import (
@@ -169,6 +169,7 @@ async def quiz_state(chapter: str = "",
                      user: User = Depends(require_candidate)):
     if user.status != "active":
         raise HTTPException(status_code=403, detail="account_not_active")
+    ensure_code_phase(user)
     # 1. Check for in-progress session
     in_progress = await QuizSession.find(
         QuizSession.user_id == user.id, QuizSession.status == "in_progress"
@@ -371,6 +372,7 @@ async def _build_active_response(session: QuizSession):
 async def quiz_start(body: dict, user: User = Depends(require_candidate)):
     if user.status != "active":
         raise HTTPException(status_code=403, detail="account_not_active")
+    ensure_code_phase(user)
     chapter = body.get("chapter", "")
 
     # The final exam is gated: every chapter with questions must have at least
@@ -430,6 +432,7 @@ async def quiz_start(body: dict, user: User = Depends(require_candidate)):
 async def quiz_cancel(user: User = Depends(require_candidate)):
     if user.status != "active":
         raise HTTPException(status_code=403, detail="account_not_active")
+    ensure_code_phase(user)
 
     active_list = await QuizSession.find(
         QuizSession.user_id == user.id, QuizSession.status == "in_progress"
@@ -455,6 +458,7 @@ async def quiz_submit(body: dict, user: User = Depends(require_candidate)):
 
     if user.status != "active":
         raise HTTPException(status_code=403, detail="account_not_active")
+    ensure_code_phase(user)
     question_id = body.get("question_id")
     selected_option = body.get("selected_option")
 
@@ -599,6 +603,7 @@ async def quiz_submit(body: dict, user: User = Depends(require_candidate)):
 async def quiz_history(page: int = Query(1, ge=1),
                        per_page: int = Query(PER_PAGE, ge=1, le=50),
                        user: User = Depends(require_candidate)):
+    ensure_code_phase(user)
     per_page = normalize_per_page(per_page)
     total = await QuizSession.find(
         QuizSession.user_id == user.id, QuizSession.status == "completed"
@@ -676,4 +681,37 @@ async def quiz_history(page: int = Query(1, ge=1),
         "bestChapter": best_chapter,
         "weakestChapter": weakest_chapter,
         "chapterStats": chapter_stats,
+    }
+
+
+# ─────────────────── Driving sessions agenda (conduite phase) ───────────────────
+@router.get("/driving-sessions")
+async def driving_sessions(user: User = Depends(require_candidate)):
+    if user.status != "active":
+        raise HTTPException(status_code=403, detail="account_not_active")
+    if not is_eligible_for_driving(user):
+        raise HTTPException(status_code=403, detail="driving_not_available")
+
+    rows = await DrivingSession.find(
+        DrivingSession.user_id == user.id,
+    ).sort(+DrivingSession.date, +DrivingSession.start_min).to_list()
+
+    # Resolve car names once
+    car_ids = {r.car_id for r in rows}
+    cars = {c.id: c.name for c in [await Car.get(cid) for cid in car_ids] if c}
+
+    return {
+        "today": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+        "sessions": [
+            {
+                "id": str(s.id),
+                "date": s.date,
+                "start_min": s.start_min,
+                "end_min": s.end_min,
+                "status": s.status,
+                "note": s.note,
+                "car_name": cars.get(s.car_id, ""),
+            }
+            for s in rows
+        ],
     }

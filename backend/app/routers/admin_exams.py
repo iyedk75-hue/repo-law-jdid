@@ -24,7 +24,13 @@ async def index(page: int = Query(1, ge=1), user: User = Depends(require_admin))
     data = []
     for e in rows:
         candidate = await User.get(e.user_id)
-        data.append({"id": str(e.id), "user_name": candidate.name if candidate else "",
+        data.append({"id": str(e.id),
+                      "user_id": str(e.user_id),
+                      "user_name": candidate.name if candidate else "",
+                      "user_email": candidate.email if candidate else None,
+                      "user_phone": candidate.phone if candidate else None,
+                      "user_avatar": candidate.profile_avatar_url if candidate else None,
+                      "user_account_type": getattr(candidate, "account_type", "code") if candidate else "code",
                       "exam_date": e.exam_date, "status": e.status, "note": e.note})
 
     return {
