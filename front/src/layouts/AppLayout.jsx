@@ -7,6 +7,7 @@ import ExamNotificationPopup from '@/components/ui/ExamNotificationPopup';
 import DrivingSessionPopup from '@/components/ui/DrivingSessionPopup';
 import TypeRequestPopup from '@/components/ui/TypeRequestPopup';
 import ChatWidget from '@/components/chatbot/ChatWidget';
+import WhatsAppFab from '@/components/ui/WhatsAppFab';
 
 export default function AppLayout({ header, flash, children, headerClassName = '' }) {
   const { user, isAdmin, isSuperAdmin, isCandidate } = useAuth();
@@ -57,6 +58,7 @@ export default function AppLayout({ header, flash, children, headerClassName = '
       {isCandidate && <ExamNotificationPopup forceOpen={showNotifPopup} onForceClose={() => setShowNotifPopup(false)} />}
       {isCandidate && <DrivingSessionPopup />}
       {isSuperAdmin && <TypeRequestPopup />}
+      {isCandidate && <WhatsAppFab />}
       {user && <ChatWidget />}
     </div>
   );

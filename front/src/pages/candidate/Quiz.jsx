@@ -59,6 +59,12 @@ export default function Quiz() {
   const timerIntervalRef = useRef(null);
   const autoSubmittingRef = useRef(false);
 
+  // Hide the WhatsApp contact FAB while an exam/quiz is in progress.
+  useEffect(() => {
+    document.body.classList.toggle('exam-active', state === 'active');
+    return () => document.body.classList.remove('exam-active');
+  }, [state]);
+
   const syncChaptersGridHeight = useCallback(() => {
     const node = chaptersGridRef.current;
     if (!node) return;

@@ -62,8 +62,9 @@ export default function AutoSchoolsCreate() {
                   <InputError messages={errors.city} className="mt-2" />
                 </div>
                 <div>
-                  <label className="mb-2 block text-sm font-semibold text-slate-700">{t('ui.admin_auto_schools.phone')}</label>
-                  <input type="text" name="phone" className="form-input-auth" />
+                  <label className="mb-2 block text-sm font-semibold text-slate-700">{t('ui.admin_auto_schools.whatsapp')} <span className="text-red-500">*</span></label>
+                  <input type="text" name="phone" className="form-input-auth" required placeholder="+216 70 123 456" />
+                  <p className="mt-1.5 text-xs text-slate-500">{t('ui.admin_auto_schools.whatsapp_hint')}</p>
                   <InputError messages={errors.phone} className="mt-2" />
                 </div>
                 <div>

@@ -1,243 +1,540 @@
+import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { useRef, useEffect, useCallback } from 'react';
-import {
-  Car,
-  BookOpen,
-  Clock,
-  Award,
-  CheckCircle2,
-  Star,
-  ChevronLeft,
-  ChevronRight,
-  Users,
-  UserCheck
-} from 'lucide-react';
 import { useLocale } from '@/contexts/LocaleContext';
 import MassarLogo from '@/components/ui/MassarLogo';
+import './landing.css';
 
-function useReveal() {
-  const ref = useRef(null);
-  const setup = useCallback((el) => {
-    ref.current = el;
-  }, []);
+/* Reveal-on-scroll + hide-nav-on-scroll-down, scoped to the landing wrapper. */
+function useLandingMotion(rootRef, navRef) {
   useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    let lastY = 0;
-    const observer = new IntersectionObserver(
-      ([entry]) => {
-        const currentY = entry.boundingClientRect.y;
-        const scrollingDown = currentY < lastY;
-        lastY = currentY;
-        el.classList.remove('from-top', 'from-bottom');
-        if (entry.isIntersecting) {
-          el.classList.add('visible', scrollingDown ? 'from-bottom' : 'from-top');
-        } else {
-          el.classList.remove('visible');
-        }
-      },
-      { threshold: 0.1 }
-    );
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, []);
-  return setup;
+    const root = rootRef.current;
+    if (!root) return;
+
+    // Reveal
+    let io;
+    if ('IntersectionObserver' in window) {
+      root.classList.add('js-reveal');
+      io = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((e) => {
+            if (e.isIntersecting) {
+              e.target.classList.add('in');
+              io.unobserve(e.target);
+            }
+          });
+        },
+        { threshold: 0.15 }
+      );
+      root.querySelectorAll('.reveal').forEach((el) => io.observe(el));
+      // Safety: if nothing fired (hidden tab etc.), show everything.
+      const fallback = setTimeout(() => {
+        if (root.querySelectorAll('.reveal.in').length === 0) root.classList.remove('js-reveal');
+      }, 1400);
+
+      // Nav hide on scroll down
+      let lastY = window.scrollY;
+      const onScroll = () => {
+        const nav = navRef.current;
+        if (!nav) return;
+        const y = window.scrollY;
+        if (y > lastY && y > 140) nav.classList.add('nav-hidden');
+        else nav.classList.remove('nav-hidden');
+        lastY = y;
+      };
+      window.addEventListener('scroll', onScroll, { passive: true });
+      return () => {
+        clearTimeout(fallback);
+        io.disconnect();
+        window.removeEventListener('scroll', onScroll);
+      };
+    }
+  }, [rootRef, navRef]);
 }
 
 export default function Landing() {
-  const { locale, switchLocale } = useLocale();
   const { t } = useTranslation();
-  const Arrow = locale === 'ar' ? ChevronLeft : ChevronRight;
-  const statsRef = useReveal();
-  const servicesRef = useReveal();
-  const ctaRef = useReveal();
-  const heroRef = useReveal();
-  const fabRef = useReveal();
+  const { locale, switchLocale } = useLocale();
+  const isRtl = locale === 'ar';
+  const rootRef = useRef(null);
+  const navRef = useRef(null);
+  const trackRef = useRef(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  useLandingMotion(rootRef, navRef);
+
+  const scrollShots = (dir) => {
+    const track = trackRef.current;
+    if (!track) return;
+    // In RTL, positive visual "next" means scrolling toward negative left.
+    const amount = 300 * dir * (isRtl ? -1 : 1);
+    track.scrollBy({ left: amount, behavior: 'smooth' });
+  };
+
+  const Logo = (
+    <Link to="/" className="inline-flex items-center" aria-label={t('ui.landing.brand')}>
+      <MassarLogo />
+    </Link>
+  );
 
   return (
-    <div dir={locale === 'ar' ? 'rtl' : 'ltr'} className="min-h-screen bg-background relative overflow-hidden font-body text-on-surface">
-      {/* TopAppBar */}
-      <header className="w-full top-0 sticky z-50 bg-white/80 backdrop-blur-xl border-b border-surface-variant/50 transition-all duration-300 ease-in-out">
-        <div className="max-w-7xl mx-auto flex items-center justify-between px-4 sm:px-6 lg:px-8 py-3 md:py-4">
-          <Link to="/">
-            <MassarLogo />
-          </Link>
-
-          <div className="flex items-center gap-4">
-            <div className="hidden sm:flex items-center bg-surface-container-low rounded-full p-1 border border-outline-variant/20">
-              <button
-                onClick={() => switchLocale('ar')}
-                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${locale === 'ar' ? 'bg-primary text-white shadow-sm' : 'text-on-surface-variant hover:text-primary'}`}
-              >
-                عربي
-              </button>
-              <button
-                onClick={() => switchLocale('fr')}
-                className={`px-4 py-1.5 rounded-full text-xs font-bold transition-all ${locale === 'fr' ? 'bg-primary text-white shadow-sm' : 'text-on-surface-variant hover:text-primary'}`}
-              >
-                FR
-              </button>
+    <div ref={rootRef} className="massar-landing" dir={isRtl ? 'rtl' : 'ltr'}>
+      {/* ============ NAV ============ */}
+      <header ref={navRef} className="nav">
+        <div className="wrap nav-inner">
+          {Logo}
+          <nav className="nav-links">
+            <a href="#app">{t('ui.landing.nav_app')}</a>
+            <a href="#how">{t('ui.landing.nav_how')}</a>
+            <a href="#reviews">{t('ui.landing.nav_reviews')}</a>
+            <a href="#faq">{t('ui.landing.nav_faq')}</a>
+          </nav>
+          <div className="nav-cta">
+            <div className="lang-switch">
+              <button type="button" className={isRtl ? 'on' : ''} onClick={() => switchLocale('ar')}>عربي</button>
+              <button type="button" className={!isRtl ? 'on' : ''} onClick={() => switchLocale('fr')}>FR</button>
             </div>
-            <Link to="/login" className="inline-flex items-center justify-center rounded-full bg-primary text-white px-5 py-2 text-sm font-bold shadow-lg shadow-primary/20 hover:bg-primary/90 transition-all">
-              {t('ui.landing.login')}
-            </Link>
-          </div>
-        </div>
-      </header>
-
-      <main className="flex flex-col gap-12 md:gap-20 pb-24 md:pb-16">
-        {/* Hero Section */}
-        <section className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 md:mt-8 w-full">
-          <div className="w-full h-[400px] md:h-[500px] lg:h-[600px] relative overflow-hidden rounded-[2rem] md:rounded-[3rem] shadow-2xl shadow-primary/10">
-            <div className="absolute inset-0 bg-gradient-to-t md:bg-gradient-to-l from-primary/95 via-primary/70 to-transparent z-10"></div>
-            <img
-              className="w-full h-full object-cover transform hover:scale-105 transition-transform duration-1000"
-              alt="Modern driving school"
-              src="https://images.unsplash.com/photo-1449965408869-eaa3f722e40d?q=80&w=2000&auto=format&fit=crop"
-            />
-            <div ref={heroRef} className="landing-reveal absolute bottom-0 md:bottom-auto md:top-1/2 md:-translate-y-1/2 right-0 px-6 md:px-16 lg:px-24 pb-12 md:pb-0 z-20 text-white w-full md:w-2/3 lg:w-1/2">
-              <div className="inline-flex items-center gap-1.5 bg-white/20 backdrop-blur-md px-3 md:px-4 py-1.5 md:py-2 rounded-full text-xs md:text-sm font-bold mb-4 md:mb-6 border border-white/30 shimmer">
-                <Star className="w-3.5 h-3.5 md:w-4 md:h-4 text-secondary-fixed-dim" fill="currentColor" />
-                <span>{t('ui.landing.hero_badge')}</span>
-              </div>
-              <h1 className="font-headline text-4xl md:text-5xl lg:text-6xl font-black mb-4 md:mb-6 leading-[1.2] drop-shadow-lg">
-                {t('ui.landing.hero_title_1')}<br /><span className="text-secondary-fixed-dim">{t('ui.landing.hero_title_2')}</span>
-              </h1>
-              <p className="text-white/90 text-sm md:text-base lg:text-lg leading-relaxed max-w-[320px] md:max-w-md font-medium">
-                {t('ui.landing.hero_desc')}
-              </p>
-            </div>
-          </div>
-
-          {/* Floating Action Bar */}
-          <div ref={fabRef} className="landing-reveal-scale px-4 md:px-12 -mt-8 md:-mt-12 relative z-30 max-w-4xl mx-auto">
-            <div className="glass-card rounded-2xl md:rounded-3xl p-3 md:p-4 shadow-[0_8px_30px_rgb(0,0,0,0.08)] border border-white flex flex-col sm:flex-row justify-between items-center bg-white/90 gap-3 sm:gap-4">
-              <Link to="/login" className="w-full sm:w-auto flex-1 bg-gradient-to-r from-secondary to-[#ff8c3a] text-white rounded-xl py-3.5 md:py-4 px-6 font-bold text-sm md:text-base shadow-lg shadow-secondary/20 active:scale-[0.98] transition-all flex items-center justify-center gap-2 hover:shadow-secondary/40">
-                {t('ui.landing.start_journey')}
-                <Arrow className="w-4 h-4 md:w-5 md:h-5" />
-              </Link>
-              <button className="w-full sm:w-auto flex-1 text-primary font-bold py-3.5 md:py-4 px-6 rounded-xl hover:bg-primary/5 transition-all text-sm md:text-base flex items-center justify-center gap-2">
-                {t('ui.landing.discover_programs')}
-              </button>
-            </div>
-          </div>
-        </section>
-
-        {/* Stats Bento Grid */}
-        <section ref={statsRef} className="landing-reveal max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-            <div className="bg-gradient-to-br from-primary to-primary-container p-5 md:p-8 rounded-2xl md:rounded-3xl text-white flex flex-col justify-between relative overflow-hidden shadow-lg shadow-primary/10 group">
-              <div className="absolute -right-4 -top-4 w-24 h-24 md:w-32 md:h-32 bg-white/10 rounded-full group-hover:scale-110 transition-transform duration-500"></div>
-              <CheckCircle2 className="w-8 h-8 md:w-10 md:h-10 text-primary-fixed-dim mb-4 md:mb-6 relative z-10" />
-              <div className="relative z-10">
-                <div className="text-3xl md:text-4xl lg:text-5xl font-black font-headline mb-1">98%</div>
-                <div className="text-xs md:text-sm font-medium text-primary-fixed-dim">{t('ui.landing.success_rate')}</div>
-              </div>
-            </div>
-
-            <div className="bg-surface-container-low p-5 md:p-8 rounded-2xl md:rounded-3xl flex flex-col justify-between border border-outline-variant/20 shadow-sm hover:shadow-md transition-shadow group">
-              <Award className="w-8 h-8 md:w-10 md:h-10 text-secondary mb-4 md:mb-6 group-hover:scale-110 transition-transform" />
-              <div>
-                <div className="text-3xl md:text-4xl lg:text-5xl font-black font-headline text-primary mb-1">15+</div>
-                <div className="text-xs md:text-sm font-medium text-on-surface-variant">{t('ui.landing.years_experience')}</div>
-              </div>
-            </div>
-
-            <div className="bg-surface-container-low p-5 md:p-8 rounded-2xl md:rounded-3xl flex flex-col justify-between border border-outline-variant/20 shadow-sm hover:shadow-md transition-shadow group">
-              <Users className="w-8 h-8 md:w-10 md:h-10 text-tertiary mb-4 md:mb-6 group-hover:scale-110 transition-transform" />
-              <div>
-                <div className="text-3xl md:text-4xl lg:text-5xl font-black font-headline text-primary mb-1">5000+</div>
-                <div className="text-xs md:text-sm font-medium text-on-surface-variant">{t('ui.landing.successful_students')}</div>
-              </div>
-            </div>
-
-            <div className="bg-surface-container-low p-5 md:p-8 rounded-2xl md:rounded-3xl flex flex-col justify-between border border-outline-variant/20 shadow-sm hover:shadow-md transition-shadow group">
-              <UserCheck className="w-8 h-8 md:w-10 md:h-10 text-secondary-container mb-4 md:mb-6 group-hover:scale-110 transition-transform" />
-              <div>
-                <div className="text-3xl md:text-4xl lg:text-5xl font-black font-headline text-primary mb-1">24</div>
-                <div className="text-xs md:text-sm font-medium text-on-surface-variant">{t('ui.landing.certified_instructors')}</div>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Services Section */}
-        <section ref={servicesRef} className="landing-reveal max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full flex flex-col gap-6 md:gap-8">
-          <div className="flex items-center justify-between">
-            <div>
-              <h2 className="font-headline text-2xl md:text-3xl font-black text-primary">{t('ui.landing.services_title')}</h2>
-              <div className="h-1.5 w-12 md:w-16 bg-secondary mt-2 md:mt-3 rounded-full"></div>
-            </div>
-            <button className="text-sm md:text-base font-bold text-secondary flex items-center gap-1 hover:gap-2 transition-all">
-              {t('ui.landing.view_all')} <Arrow className="w-4 h-4 md:w-5 md:h-5" />
+            <Link className="login" to="/login">{t('ui.landing.login')}</Link>
+            <Link className="btn btn-primary" to="/login">{t('ui.landing.start_now')}</Link>
+            <button
+              type="button"
+              className="nav-burger"
+              aria-label={t('ui.landing.nav_features')}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen((v) => !v)}
+            >
+              {menuOpen ? (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
+              ) : (
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
+              )}
             </button>
           </div>
+        </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
-            {/* Service Card 1 */}
-            <div className="bg-white p-6 md:p-8 rounded-2xl md:rounded-3xl border border-outline-variant/20 shadow-sm hover:shadow-xl hover:-translate-y-1 hover:border-primary/30 transition-all duration-300 flex flex-col gap-4 items-start group cursor-pointer">
-              <div className="w-14 h-14 md:w-16 md:h-16 shrink-0 rounded-2xl bg-primary/5 flex items-center justify-center text-primary group-hover:bg-primary group-hover:text-white transition-colors duration-300">
-                <Car className="w-7 h-7 md:w-8 md:h-8" />
-              </div>
-              <div>
-                <h3 className="font-bold text-lg md:text-xl text-primary mb-2 group-hover:text-secondary transition-colors">{t('ui.landing.service1_title')}</h3>
-                <p className="text-on-surface-variant text-sm leading-relaxed font-medium">{t('ui.landing.service1_desc')}</p>
-              </div>
+        {/* Mobile dropdown menu */}
+        <nav className={`nav-mobile ${menuOpen ? 'open' : ''}`} onClick={() => setMenuOpen(false)}>
+          <a href="#app">{t('ui.landing.nav_app')}</a>
+          <a href="#how">{t('ui.landing.nav_how')}</a>
+          <a href="#reviews">{t('ui.landing.nav_reviews')}</a>
+          <a href="#faq">{t('ui.landing.nav_faq')}</a>
+          <Link to="/login">{t('ui.landing.login')}</Link>
+          <Link className="nav-mobile-cta" to="/login">{t('ui.landing.start_now')}</Link>
+        </nav>
+      </header>
+
+      {/* ============ HERO ============ */}
+      <section className="hero">
+        <div className="wrap hero-grid">
+          <div className="hero-copy">
+            <span className="eyebrow"><span className="dot" /> {t('ui.landing.hero_eyebrow')}</span>
+            <h1>
+              {t('ui.landing.hero_title_a')} <span className="hl"><em>{t('ui.landing.hero_title_hl')}</em></span>
+            </h1>
+            <p className="hero-sub">{t('ui.landing.hero_sub')}</p>
+            <div className="hero-ctas">
+              <Link className="btn btn-primary btn-lg" to="/login">{t('ui.landing.hero_cta_primary')}</Link>
+              <a className="btn btn-ghost" href="#app">{t('ui.landing.hero_cta_secondary')}</a>
             </div>
-
-            {/* Service Card 2 */}
-            <div className="bg-white p-6 md:p-8 rounded-2xl md:rounded-3xl border border-outline-variant/20 shadow-sm hover:shadow-xl hover:-translate-y-1 hover:border-primary/30 transition-all duration-300 flex flex-col gap-4 items-start group cursor-pointer">
-              <div className="w-14 h-14 md:w-16 md:h-16 shrink-0 rounded-2xl bg-tertiary/5 flex items-center justify-center text-tertiary group-hover:bg-tertiary group-hover:text-white transition-colors duration-300">
-                <BookOpen className="w-7 h-7 md:w-8 md:h-8" />
+            <div className="trust">
+              <div className="avatars">
+                <span style={{ background: '#E8472B' }}>س</span>
+                <span style={{ background: '#2457F5' }}>أ</span>
+                <span style={{ background: '#1F8A5B' }}>م</span>
+                <span style={{ background: '#7A3FBF' }}>ر</span>
               </div>
               <div>
-                <h3 className="font-bold text-lg md:text-xl text-primary mb-2 group-hover:text-secondary transition-colors">{t('ui.landing.service2_title')}</h3>
-                <p className="text-on-surface-variant text-sm leading-relaxed font-medium">{t('ui.landing.service2_desc')}</p>
-              </div>
-            </div>
-
-            {/* Service Card 3 */}
-            <div className="bg-white p-6 md:p-8 rounded-2xl md:rounded-3xl border border-outline-variant/20 shadow-sm hover:shadow-xl hover:-translate-y-1 hover:border-primary/30 transition-all duration-300 flex flex-col gap-4 items-start group cursor-pointer">
-              <div className="w-14 h-14 md:w-16 md:h-16 shrink-0 rounded-2xl bg-secondary/5 flex items-center justify-center text-secondary group-hover:bg-secondary group-hover:text-white transition-colors duration-300">
-                <Clock className="w-7 h-7 md:w-8 md:h-8" />
-              </div>
-              <div>
-                <h3 className="font-bold text-lg md:text-xl text-primary mb-2 group-hover:text-secondary transition-colors">{t('ui.landing.service3_title')}</h3>
-                <p className="text-on-surface-variant text-sm leading-relaxed font-medium">{t('ui.landing.service3_desc')}</p>
+                <div className="stars">★★★★★</div>
+                <div>{t('ui.landing.hero_trust')}</div>
               </div>
             </div>
           </div>
-        </section>
 
-        {/* Bottom CTA Section */}
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full mb-8 md:mb-16">
-            {/* Final CTA Section */}
-            <div ref={ctaRef} className="landing-reveal-scale max-w-2xl mx-auto bg-surface-container-low rounded-3xl p-8 md:p-12 flex flex-col items-center justify-center text-center border border-outline-variant/20 relative overflow-hidden">
-              <div className="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-primary via-secondary to-primary"></div>
-              <div className="relative w-16 h-16 md:w-20 md:h-20 mb-6">
-                <div className="absolute inset-0 bg-secondary/20 rounded-full pulse-ring"></div>
-                <div className="relative w-full h-full bg-white rounded-full flex items-center justify-center shadow-md text-secondary">
-                  <Star className="w-8 h-8 md:w-10 md:h-10" fill="currentColor" />
+          <div className="hero-visual">
+            <div className="hero-blob" />
+            <div className="phone" aria-label={t('ui.landing.app_preview')}>
+              <div className="p-screen">
+                <div className="p-status"><span>9:41</span><span>●●● ⌁ ▮</span></div>
+                <div className="p-body">
+                  <div>
+                    <div className="p-h">{t('ui.landing.phone_hello')} 👋</div>
+                    <div className="p-sub">{t('ui.landing.phone_hello_sub')}</div>
+                  </div>
+                  <div className="p-card">
+                    <div className="p-row" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+                      <b style={{ fontSize: 12 }}>{t('ui.landing.phone_progress')}</b>
+                      <span className="p-pill" style={{ background: 'var(--chip)' }}>٪86</span>
+                    </div>
+                    <div className="p-bar"><i style={{ width: '86%' }} /></div>
+                  </div>
+                  <div className="p-img"><span className="sign">50</span></div>
+                  <div className="p-card p-row">
+                    <span className="p-ico">📚</span>
+                    <div style={{ flex: 1 }}>
+                      <b style={{ fontSize: 12 }}>{t('ui.landing.phone_series')}</b>
+                      <div className="p-sub">{t('ui.landing.phone_series_sub')}</div>
+                    </div>
+                  </div>
+                  <div className="p-card p-row">
+                    <span className="p-ico">🎬</span>
+                    <div style={{ flex: 1 }}>
+                      <b style={{ fontSize: 12 }}>{t('ui.landing.phone_video')}</b>
+                      <div className="p-sub">{t('ui.landing.phone_video_sub')}</div>
+                    </div>
+                  </div>
                 </div>
-              </div>
-              <h2 className="font-headline text-2xl md:text-3xl font-black text-primary mb-4">{t('ui.landing.ready_title')}</h2>
-              <p className="text-on-surface-variant text-sm md:text-base font-medium mb-8 md:mb-10 max-w-[280px] md:max-w-sm">
-                {t('ui.landing.ready_desc')}
-              </p>
-              <div className="w-full max-w-sm flex flex-col sm:flex-row gap-3 md:gap-4">
-                <Link to="/login" className="flex-1 bg-primary text-white py-4 rounded-xl font-bold shadow-lg shadow-primary/20 active:scale-[0.98] transition-all text-sm md:text-base hover:bg-primary/90 flex items-center justify-center">
-                  {t('ui.landing.subscribe_now')}
-                </Link>
-                <a href="https://wa.me/21699000000" target="_blank" rel="noreferrer" className="flex-1 bg-white border-2 border-primary/10 text-primary py-4 rounded-xl font-bold hover:bg-primary/5 active:scale-[0.98] transition-all text-sm md:text-base flex items-center justify-center">
-                  {t('ui.landing.contact_us')}
-                </a>
+                <div className="p-tabbar"><span className="on">🏠</span><span>📖</span><span>📝</span><span>👤</span></div>
               </div>
             </div>
-        </section>
-      </main>
+            <div className="float-card fc-1">
+              <span className="badge-icon">🏆</span>
+              <div>
+                <div className="big">٪92</div>
+                <div className="small">{t('ui.landing.success_rate')}</div>
+              </div>
+            </div>
+            <div className="float-card fc-2">
+              <span className="badge-icon">✅</span>
+              <div>
+                <div className="big">{t('ui.landing.mock_exam')}</div>
+                <div className="small">{t('ui.landing.mock_exam_sub')}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
 
+      {/* ============ MARQUEE ============ */}
+      <div className="marquee" aria-hidden="true">
+        <div className="marquee-track">
+          {[0, 1].map((dup) => (
+            <div key={dup}>
+              {[
+                t('ui.landing.marquee_1'), t('ui.landing.marquee_2'), t('ui.landing.marquee_3'),
+                t('ui.landing.marquee_4'), t('ui.landing.marquee_5'), t('ui.landing.marquee_6'),
+              ].map((m, i) => (
+                <span key={i} style={{ display: 'contents' }}><b>{m}</b><span className="sep">✦</span></span>
+              ))}
+            </div>
+          ))}
+        </div>
+      </div>
 
+      {/* ============ STATS ============ */}
+      <section className="stats">
+        <div className="wrap stats-grid">
+          <div className="stat reveal"><div className="num">+25<i>K</i></div><div className="lbl">{t('ui.landing.stat_students')}</div></div>
+          <div className="stat reveal"><div className="num">٪92</div><div className="lbl">{t('ui.landing.stat_success')}</div></div>
+          <div className="stat reveal"><div className="num">+3000</div><div className="lbl">{t('ui.landing.stat_questions')}</div></div>
+          <div className="stat reveal"><div className="num">+120</div><div className="lbl">{t('ui.landing.stat_schools')}</div></div>
+        </div>
+      </section>
+
+      {/* ============ APP SHOTS ============ */}
+      <section className="section shots" id="app">
+        <div className="wrap">
+          <div className="shots-head">
+            <div className="sec-head">
+              <span className="kicker">{t('ui.landing.shots_kicker')}</span>
+              <h2>{t('ui.landing.shots_title')}</h2>
+              <p>{t('ui.landing.shots_sub')}</p>
+            </div>
+            <div className="shots-nav">
+              <button type="button" aria-label={t('ui.landing.prev')} onClick={() => scrollShots(-1)}>{isRtl ? '→' : '←'}</button>
+              <button type="button" aria-label={t('ui.landing.next')} onClick={() => scrollShots(1)}>{isRtl ? '←' : '→'}</button>
+            </div>
+          </div>
+        </div>
+        <div className="wrap">
+          <div className="shots-track" ref={trackRef}>
+            {/* Shot 1: Quiz */}
+            <figure className="shot">
+              <div className="phone"><div className="p-screen">
+                <div className="p-status"><span>9:41</span><span>●●● ⌁ ▮</span></div>
+                <div className="p-body">
+                  <div className="p-row" style={{ justifyContent: 'space-between' }}>
+                    <b style={{ fontSize: 12 }}>{t('ui.landing.shot1_q')}</b>
+                    <span className="p-pill" style={{ background: '#FFE3DC', color: '#C2330F' }}>⏱ 0:42</span>
+                  </div>
+                  <div className="p-bar"><i style={{ width: '40%' }} /></div>
+                  <div className="p-img"><span className="sign">50</span></div>
+                  <div className="p-h" style={{ fontSize: 13.5 }}>{t('ui.landing.shot1_prompt')}</div>
+                  <div className="p-opt"><span className="k">{t('ui.landing.opt_a')}</span> {t('ui.landing.shot1_o1')}</div>
+                  <div className="p-opt sel"><span className="k">{t('ui.landing.opt_b')}</span> {t('ui.landing.shot1_o2')}</div>
+                  <div className="p-opt"><span className="k">{t('ui.landing.opt_c')}</span> {t('ui.landing.shot1_o3')}</div>
+                </div>
+                <div className="p-tabbar"><span>🏠</span><span>📖</span><span className="on">📝</span><span>👤</span></div>
+              </div></div>
+              <figcaption className="shot-cap">{t('ui.landing.shot1_cap')}</figcaption>
+            </figure>
+
+            {/* Shot 2: Exam result */}
+            <figure className="shot">
+              <div className="phone"><div className="p-screen">
+                <div className="p-status"><span>9:41</span><span>●●● ⌁ ▮</span></div>
+                <div className="p-body" style={{ textAlign: 'center' }}>
+                  <div className="p-h">{t('ui.landing.shot2_title')}</div>
+                  <div className="p-sub">{t('ui.landing.shot2_sub')}</div>
+                  <div className="p-ring"><div>27/30<small>{t('ui.landing.shot2_pass')}</small></div></div>
+                  <div className="p-card p-row" style={{ textAlign: 'start' }}>
+                    <span className="p-ico">✅</span>
+                    <div style={{ flex: 1 }}><b style={{ fontSize: 12 }}>{t('ui.landing.shot2_correct')}</b></div>
+                  </div>
+                  <div className="p-card p-row" style={{ textAlign: 'start' }}>
+                    <span className="p-ico">📌</span>
+                    <div style={{ flex: 1 }}>
+                      <b style={{ fontSize: 12 }}>{t('ui.landing.shot2_review')}</b>
+                      <div className="p-sub">{t('ui.landing.shot2_review_sub')}</div>
+                    </div>
+                  </div>
+                </div>
+                <div className="p-tabbar"><span>🏠</span><span>📖</span><span className="on">📝</span><span>👤</span></div>
+              </div></div>
+              <figcaption className="shot-cap">{t('ui.landing.shot2_cap')}</figcaption>
+            </figure>
+
+            {/* Shot 3: Video lessons */}
+            <figure className="shot">
+              <div className="phone"><div className="p-screen">
+                <div className="p-status"><span>9:41</span><span>●●● ⌁ ▮</span></div>
+                <div className="p-body">
+                  <div className="p-h">{t('ui.landing.shot3_title')}</div>
+                  <div className="p-sub">{t('ui.landing.shot3_sub')}</div>
+                  <div className="p-video"><span className="play">▶</span></div>
+                  <div className="p-card p-row">
+                    <span className="p-ico">🚦</span>
+                    <div style={{ flex: 1 }}><b style={{ fontSize: 12 }}>{t('ui.landing.shot3_l1')}</b>
+                      <div className="p-sub">{t('ui.landing.shot3_l1_sub')}</div></div>
+                    <span style={{ color: '#1F8A5B' }}>✓</span>
+                  </div>
+                  <div className="p-card p-row">
+                    <span className="p-ico">🛑</span>
+                    <div style={{ flex: 1 }}><b style={{ fontSize: 12 }}>{t('ui.landing.shot3_l2')}</b>
+                      <div className="p-sub">{t('ui.landing.shot3_l2_sub')}</div></div>
+                  </div>
+                  <div className="p-card p-row">
+                    <span className="p-ico">🌙</span>
+                    <div style={{ flex: 1 }}><b style={{ fontSize: 12 }}>{t('ui.landing.shot3_l3')}</b>
+                      <div className="p-sub">{t('ui.landing.shot3_l3_sub')}</div></div>
+                  </div>
+                </div>
+                <div className="p-tabbar"><span>🏠</span><span className="on">📖</span><span>📝</span><span>👤</span></div>
+              </div></div>
+              <figcaption className="shot-cap">{t('ui.landing.shot3_cap')}</figcaption>
+            </figure>
+
+            {/* Shot 4: Progress */}
+            <figure className="shot">
+              <div className="phone"><div className="p-screen">
+                <div className="p-status"><span>9:41</span><span>●●● ⌁ ▮</span></div>
+                <div className="p-body">
+                  <div className="p-h">{t('ui.landing.shot4_title')}</div>
+                  <div className="p-sub">{t('ui.landing.shot4_sub')}</div>
+                  <div className="p-card">
+                    <div className="p-chart">
+                      <i style={{ height: '40%' }} /><i style={{ height: '55%' }} className="on" />
+                      <i style={{ height: '48%' }} /><i style={{ height: '70%' }} className="on" />
+                      <i style={{ height: '62%' }} /><i style={{ height: '88%' }} className="on" />
+                      <i style={{ height: '95%' }} className="on" />
+                    </div>
+                  </div>
+                  <div className="p-card">
+                    <div className="p-row" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+                      <b style={{ fontSize: 12 }}>{t('ui.landing.shot4_t1')}</b><span className="p-sub">٪62</span>
+                    </div>
+                    <div className="p-bar"><i style={{ width: '62%', background: '#E8472B' }} /></div>
+                  </div>
+                  <div className="p-card">
+                    <div className="p-row" style={{ justifyContent: 'space-between', marginBottom: 8 }}>
+                      <b style={{ fontSize: 12 }}>{t('ui.landing.shot4_t2')}</b><span className="p-sub">٪91</span>
+                    </div>
+                    <div className="p-bar"><i style={{ width: '91%' }} /></div>
+                  </div>
+                </div>
+                <div className="p-tabbar"><span>🏠</span><span>📖</span><span>📝</span><span className="on">👤</span></div>
+              </div></div>
+              <figcaption className="shot-cap">{t('ui.landing.shot4_cap')}</figcaption>
+            </figure>
+
+            {/* Shot 5: Review mistakes */}
+            <figure className="shot">
+              <div className="phone"><div className="p-screen">
+                <div className="p-status"><span>9:41</span><span>●●● ⌁ ▮</span></div>
+                <div className="p-body">
+                  <div className="p-h">{t('ui.landing.shot5_title')}</div>
+                  <div className="p-sub">{t('ui.landing.shot5_sub')}</div>
+                  <div className="p-img"><span className="sign" style={{ borderColor: '#1B46CC', fontSize: 9 }}>⬆</span></div>
+                  <div className="p-card">
+                    <b style={{ fontSize: 12 }}>{t('ui.landing.shot5_why')}</b>
+                    <div className="p-sub" style={{ marginTop: 4 }}>{t('ui.landing.shot5_explain')}</div>
+                  </div>
+                  <div className="p-opt"><span className="k" style={{ background: '#FFE3DC', borderColor: '#E8472B', color: '#C2330F' }}>✗</span> {t('ui.landing.shot5_your')}</div>
+                  <div className="p-opt sel"><span className="k">✓</span> {t('ui.landing.shot5_right')}</div>
+                </div>
+                <div className="p-tabbar"><span>🏠</span><span className="on">📖</span><span>📝</span><span>👤</span></div>
+              </div></div>
+              <figcaption className="shot-cap">{t('ui.landing.shot5_cap')}</figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
+      {/* ============ HOW IT WORKS ============ */}
+      <section className="section how" id="how">
+        <div className="wrap">
+          <div className="sec-head center">
+            <span className="kicker">{t('ui.landing.how_kicker')}</span>
+            <h2>{t('ui.landing.how_title')}</h2>
+          </div>
+          <div className="steps">
+            {['s1', 's2', 's3'].map((s, i) => (
+              <div className="step reveal" key={s}>
+                <div className="step-num">{i + 1}</div>
+                <h3>{t(`ui.landing.${s}_title`)}</h3>
+                <p>{t(`ui.landing.${s}_desc`)}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ============ SCHOOLS BAND ============ */}
+      <section className="section schools">
+        <div className="wrap schools-grid">
+          <div>
+            <span className="kicker" style={{ color: 'var(--primary)' }}>{t('ui.landing.schools_kicker')}</span>
+            <h2>{t('ui.landing.schools_title')}</h2>
+            <p>{t('ui.landing.schools_sub')}</p>
+            <a
+              className="btn btn-primary"
+              href="#cta"
+              onClick={(e) => { e.preventDefault(); document.getElementById('cta')?.scrollIntoView({ behavior: 'smooth' }); }}
+            >
+              {t('ui.landing.schools_cta')}
+            </a>
+          </div>
+          <div className="school-points">
+            {[
+              { pi: '📋', k: 'sp1' }, { pi: '🏷️', k: 'sp2' }, { pi: '📈', k: 'sp3' },
+            ].map((p) => (
+              <div className="school-point" key={p.k}>
+                <span className="pi">{p.pi}</span>
+                <div><b>{t(`ui.landing.${p.k}_title`)}</b><span>{t(`ui.landing.${p.k}_desc`)}</span></div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ============ REVIEWS ============ */}
+      <section className="section" id="reviews">
+        <div className="wrap">
+          <div className="sec-head center">
+            <span className="kicker">{t('ui.landing.reviews_kicker')}</span>
+            <h2>{t('ui.landing.reviews_title')}</h2>
+          </div>
+          <div className="reviews-grid">
+            {[
+              { c: '#E8472B', i: 'س', k: 'r1', featured: false },
+              { c: '#1F8A5B', i: 'م', k: 'r2', featured: true },
+              { c: '#2457F5', i: 'ك', k: 'r3', featured: false },
+            ].map((r) => (
+              <article className={`review reveal${r.featured ? ' featured' : ''}`} key={r.k}>
+                <div className="stars">★★★★★</div>
+                <p>{t(`ui.landing.${r.k}_text`)}</p>
+                <div className="review-who">
+                  <span className="av" style={{ background: r.c }}>{r.i}</span>
+                  <div><b>{t(`ui.landing.${r.k}_name`)}</b><span>{t(`ui.landing.${r.k}_meta`)}</span></div>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ============ FAQ ============ */}
+      <section className="section features" id="faq">
+        <div className="wrap">
+          <div className="sec-head center">
+            <span className="kicker">{t('ui.landing.nav_faq')}</span>
+            <h2>{t('ui.landing.faq_title')}</h2>
+          </div>
+          <div className="faq-list">
+            {['q1', 'q2', 'q3', 'q4', 'q5', 'q6'].map((q, i) => (
+              <details className="faq-item" key={q} open={i === 0}>
+                <summary>{t(`ui.landing.${q}_q`)} <span className="plus">+</span></summary>
+                <p className="faq-a">{t(`ui.landing.${q}_a`)}</p>
+              </details>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ============ FINAL CTA ============ */}
+      <section className="section" id="cta">
+        <div className="wrap">
+          <div className="final">
+            <h2>{t('ui.landing.final_title')}</h2>
+            <p>{t('ui.landing.final_sub')}</p>
+            <a
+              className="btn btn-primary btn-lg whatsapp-cta"
+              href="https://wa.me/21670123456"
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              <span className="wa-ico" aria-hidden="true">
+                <svg viewBox="0 0 32 32" width="22" height="22" fill="currentColor"><path d="M16 3C9.4 3 4 8.4 4 15c0 2.1.5 4.1 1.6 5.9L4 29l8.3-1.6c1.7.9 3.6 1.4 5.7 1.4 6.6 0 12-5.4 12-12S22.6 3 16 3zm0 21.8c-1.8 0-3.5-.5-5-1.4l-.4-.2-3.7.7.7-3.6-.2-.4c-1-1.6-1.5-3.4-1.5-5.3 0-5.4 4.4-9.8 9.8-9.8s9.8 4.4 9.8 9.8-4.1 9.2-9.5 9.2zm5.4-7.2c-.3-.1-1.8-.9-2-.9-.3-.1-.5-.1-.7.1-.2.3-.7.9-.9 1.1-.2.2-.3.2-.6.1-.3-.1-1.3-.5-2.4-1.5-.9-.8-1.5-1.8-1.7-2.1-.2-.3 0-.5.1-.6.1-.1.3-.3.4-.5.1-.2.2-.3.3-.5.1-.2 0-.4 0-.5-.1-.1-.7-1.6-.9-2.2-.2-.6-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1 1-1 2.5s1.1 2.9 1.2 3.1c.1.2 2.1 3.2 5 4.5.7.3 1.2.5 1.7.6.7.2 1.3.2 1.8.1.6-.1 1.8-.7 2-1.4.2-.7.2-1.3.2-1.4-.1-.2-.3-.2-.6-.4z" /></svg>
+              </span>
+              {t('ui.landing.final_cta')}
+            </a>
+            <p className="note">{t('ui.landing.final_note')}</p>
+          </div>
+        </div>
+      </section>
+
+      {/* ============ FOOTER ============ */}
+      <footer className="footer">
+        <div className="wrap">
+          <div className="footer-grid">
+            <div>
+              {Logo}
+              <p className="footer-about">{t('ui.landing.footer_about')}</p>
+            </div>
+            <div>
+              <h4>{t('ui.landing.footer_platform')}</h4>
+              <ul>
+                <li><a href="#app">{t('ui.landing.shots_kicker')}</a></li>
+                <li><a href="#how">{t('ui.landing.nav_how')}</a></li>
+                <li><a href="#faq">{t('ui.landing.nav_faq')}</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4>{t('ui.landing.schools_kicker')}</h4>
+              <ul>
+                <li><Link to="/login">{t('ui.landing.footer_join')}</Link></li>
+                <li><Link to="/login">{t('ui.landing.footer_dashboard')}</Link></li>
+                <li><a href="#reviews">{t('ui.landing.footer_stories')}</a></li>
+              </ul>
+            </div>
+            <div>
+              <h4>{t('ui.landing.footer_contact')}</h4>
+              <ul className="contact">
+                <li><span className="ic">✉</span> contact@massar.tn</li>
+                <li><span className="ic">☎</span> 70 123 456 (216+)</li>
+                <li><span className="ic">📍</span> {t('ui.landing.footer_city')}</li>
+              </ul>
+            </div>
+          </div>
+          <div className="footer-bottom">
+            <span>{t('ui.landing.footer_rights')}</span>
+            <div className="socials">
+              <a href="#" aria-label="Facebook">f</a>
+              <a href="#" aria-label="Instagram">◎</a>
+              <a href="#" aria-label="YouTube">▶</a>
+              <a href="#" aria-label="TikTok">♪</a>
+            </div>
+          </div>
+        </div>
+      </footer>
     </div>
   );
 }

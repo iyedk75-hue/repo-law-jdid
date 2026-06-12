@@ -55,7 +55,7 @@ async def index(page: int = Query(1, ge=1), user: User = Depends(require_super_a
 
 @router.post("")
 async def create(
-    name: str = Form(...), address: str = Form(""), phone: str = Form(""),
+    name: str = Form(...), address: str = Form(""), phone: str = Form(...),
     city: str = Form(""), max_candidates: str = Form("0"),
     admin_name: str = Form(...), admin_email: str = Form(...),
     admin_phone: str = Form(""),
@@ -63,6 +63,11 @@ async def create(
     user: User = Depends(require_super_admin),
 ):
     max_cand_val = _parse_max_candidates(max_candidates)
+
+    # The school's WhatsApp number is mandatory — it powers the candidates'
+    # in-app "Contact your auto-school on WhatsApp" button.
+    if not phone.strip():
+        raise HTTPException(status_code=422, detail={"errors": {"phone": ["WhatsApp number is required"]}})
 
     # Validate admin credentials
     if admin_password != admin_password_confirmation:
