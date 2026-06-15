@@ -104,22 +104,48 @@
 }
 .massar-landing .lang-switch button.on { background: var(--primary); color: var(--on-primary); }
 
-/* Mobile hamburger + dropdown (hidden on desktop) */
-.massar-landing .nav-burger {
-  display: none; width: 44px; height: 44px; flex: none; border-radius: 12px;
-  border: 1px solid var(--line); background: var(--bg2); color: var(--ink);
-  align-items: center; justify-content: center; cursor: pointer; padding: 0;
+/* Mobile MENU pill + dropdown card (hidden on desktop) */
+.massar-landing .nav-menu-pill {
+  display: none; align-items: center; gap: 8px; flex: none;
+  height: 46px; padding-inline-start: 20px; padding-inline-end: 7px;
+  border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--ink); color: #fff;
+  font-family: var(--font-head); font-weight: 700; font-size: 13.5px;
+  letter-spacing: .08em; text-transform: uppercase;
+  transition: background .2s ease, transform .15s ease;
 }
-.massar-landing .nav-burger svg { width: 22px; height: 22px; }
+.massar-landing .nav-menu-pill:active { transform: scale(.97); }
+.massar-landing .nav-menu-label { white-space: nowrap; }
+.massar-landing .nav-menu-dots {
+  width: 32px; height: 32px; flex: none; border-radius: 50%;
+  background: rgba(255, 255, 255, .18); display: grid; place-items: center;
+}
+.massar-landing .nav-menu-dots svg { width: 20px; height: 20px; }
+
 .massar-landing .nav-mobile { display: none; }
 .massar-landing .nav-mobile a {
-  display: block; padding: 14px 4px; font-family: var(--font-head); font-weight: 700;
-  font-size: 16px; color: var(--ink); border-bottom: 1px solid var(--line);
+  display: block; padding: 7px 2px; font-family: var(--font-head); font-weight: 700;
+  font-size: 22px; line-height: 1.2; color: var(--ink); text-align: start; white-space: nowrap;
 }
-.massar-landing .nav-mobile a:last-child { border-bottom: 0; }
+.massar-landing .nav-mobile a:hover { color: var(--primary-strong); }
+.massar-landing .nav-mobile-foot {
+  margin-top: 14px; padding-top: 14px; border-top: 1px solid color-mix(in srgb, var(--ink) 12%, transparent);
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+}
+.massar-landing .nav-mobile-foot .lang-switch { background: color-mix(in srgb, var(--ink) 6%, transparent); }
 .massar-landing .nav-mobile .nav-mobile-cta {
-  margin-top: 12px; text-align: center; background: var(--primary); color: var(--on-primary);
-  border: 0; border-radius: 999px; padding: 13px; box-shadow: none;
+  text-align: center; background: var(--primary); color: var(--on-primary);
+  border: 0; border-radius: 999px; padding: 12px 22px; box-shadow: none;
+  font-family: var(--font-head); font-weight: 700; font-size: 14px;
+}
+
+@keyframes massar-menu-open {
+  from { opacity: 0; transform: translateY(-12px) scale(.96); }
+  to   { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes massar-menu-item {
+  from { opacity: 0; transform: translateY(-8px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
 /* ---------- Hero ---------- */
@@ -341,19 +367,44 @@
 .massar-landing .p-tabbar span.on { opacity: 1; }
 
 /* ---------- How it works ---------- */
-.massar-landing .how { background: var(--bg2); border-block: 1px solid var(--line); position: relative; }
-.massar-landing .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; position: relative; }
-.massar-landing .steps::before {
-  content: ""; position: absolute; top: 44px; inset-inline: 10%; height: 3px;
-  background: repeating-linear-gradient(to left, var(--primary) 0 14px, transparent 14px 26px);
+.massar-landing .how { background: var(--bg2); border-block: 1px solid var(--line); position: relative; overflow: hidden; }
+/* Abstract 3D crystalline background — faint, behind everything. */
+.massar-landing .how-bg {
+  position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0;
+  opacity: .55; pointer-events: none;
 }
-.massar-landing .step { text-align: center; padding: 0 18px; position: relative; }
+/* White veil so the crystals stay a watermark and text stays crisp. */
+.massar-landing .how-veil {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(120% 85% at 50% 42%, rgba(255, 255, 255, .92) 0%, rgba(255, 255, 255, .72) 45%, rgba(255, 255, 255, .5) 100%);
+}
+.massar-landing .how .wrap { position: relative; z-index: 1; }
+
+.massar-landing .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 26px; position: relative; }
+
+/* Animated flowing dashed connector (SVG stroke-dashoffset). */
+.massar-landing .steps-line { position: absolute; z-index: 0; }
+.massar-landing .steps-line svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.massar-landing .steps-line line {
+  stroke: var(--primary); stroke-width: 3; stroke-linecap: round;
+  stroke-dasharray: 11 15; vector-effect: non-scaling-stroke;
+  animation: steps-dash-flow 1s linear infinite;
+}
+.massar-landing .steps-line-h { top: 44px; inset-inline: 9%; width: 82%; height: 6px; }
+/* RTL: flow right (step 1) → left (step 3). */
+.massar-landing .steps-line-h line { animation-direction: reverse; }
+.massar-landing .steps-line-v { display: none; }
+@keyframes steps-dash-flow { to { stroke-dashoffset: -26; } }
+@media (prefers-reduced-motion: reduce) { .massar-landing .steps-line line { animation: none; } }
+
+.massar-landing .step { text-align: center; padding: 0 18px; position: relative; z-index: 1; }
 .massar-landing .step-num {
   width: 88px; height: 88px; border-radius: 50%; margin: 0 auto 22px;
-  background: var(--card); border: 3px solid var(--ink);
+  background: #fff; border: 4px solid var(--primary);
   display: grid; place-items: center; font-family: var(--font-head);
-  font-weight: 800; font-size: 32px; position: relative; z-index: 1;
-  box-shadow: 0 6px 0 0 var(--primary);
+  font-weight: 800; font-size: 32px; color: var(--ink); position: relative; z-index: 1;
+  box-shadow: 0 14px 30px -8px color-mix(in srgb, var(--primary) 55%, transparent), 0 6px 14px rgba(10, 12, 16, .1);
 }
 .massar-landing .step h3 { font-size: 21px; font-weight: 700; margin-bottom: 10px; }
 .massar-landing .step p { color: var(--muted); font-size: 15.5px; }
@@ -374,22 +425,46 @@
 .massar-landing .school-point b { font-family: var(--font-head); font-size: 16px; display: block; margin-bottom: 2px; }
 .massar-landing .school-point span { font-size: 13.5px; color: var(--band-muted); }
 
-/* ---------- Reviews ---------- */
-.massar-landing .reviews-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
-.massar-landing .review {
-  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 28px 26px; display: flex; flex-direction: column; gap: 16px;
+/* ---------- Reviews (stacked-card scroll, light "discussion" cards) ---------- */
+.massar-landing .reviews-wrapper {
+  position: relative; display: block; margin-top: 26px;
+  aspect-ratio: 16 / 7.4;
 }
-.massar-landing .review.featured { background: var(--chip); border-color: color-mix(in srgb, var(--primary) 55%, var(--line)); }
-.massar-landing .review .stars { font-size: 15px; }
-.massar-landing .review p { font-size: 15.5px; color: var(--ink); text-wrap: pretty; }
-.massar-landing .review-who { display: flex; align-items: center; gap: 12px; margin-top: auto; }
-.massar-landing .review-who .av {
-  width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
-  font-family: var(--font-head); font-weight: 700; font-size: 16px; color: #fff;
+.massar-landing .review-card {
+  position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  border-radius: 2rem; padding: 40px 36px;
+  display: flex; flex-direction: column; justify-content: center; gap: 26px;
+  background: #fff; color: var(--ink); border: 1px solid var(--line);
+  box-shadow: 0 30px 60px rgba(10, 12, 16, .12);
+  will-change: transform, clip-path; overflow: hidden;
 }
-.massar-landing .review-who b { font-family: var(--font-head); font-size: 15px; display: block; }
-.massar-landing .review-who span { font-size: 13px; color: var(--muted); }
+/* Discussion-style header: who's speaking + rating */
+.massar-landing .review-head { display: flex; align-items: center; gap: 14px; }
+.massar-landing .review-head .av {
+  width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center;
+  font-family: var(--font-head); font-weight: 700; font-size: 20px; color: #fff; flex: none;
+}
+.massar-landing .review-who-text { min-width: 0; }
+.massar-landing .review-who-text b { font-family: var(--font-head); font-size: 17px; display: block; color: var(--ink); }
+.massar-landing .review-who-text span { font-size: 13px; color: var(--muted); }
+.massar-landing .review-head .stars { margin-inline-start: auto; color: var(--accent); font-size: 16px; letter-spacing: 2px; white-space: nowrap; }
+.massar-landing .review-quote {
+  font-family: var(--font-head); font-weight: 700; line-height: 1.5; color: var(--ink);
+  font-size: clamp(16px, 2.2vw, 30px); max-width: 48ch; text-wrap: pretty;
+  position: relative; padding-inline-start: 18px;
+}
+/* speech-bubble accent bar on the quote */
+.massar-landing .review-quote::before {
+  content: ""; position: absolute; inset-inline-start: 0; top: 4px; bottom: 4px;
+  width: 4px; border-radius: 4px; background: color-mix(in srgb, var(--primary) 60%, transparent);
+}
+
+@media (min-width: 1024px) {
+  .massar-landing .review-card { border-radius: 2.5rem; padding: 56px 60px; gap: 30px; }
+}
+@media (max-width: 1023px) {
+  .massar-landing .reviews-wrapper { aspect-ratio: auto; height: 60vh; min-height: 380px; max-height: 540px; }
+}
 
 /* ---------- FAQ ---------- */
 .massar-landing .faq-list { max-width: 760px; margin: 0 auto; display: grid; gap: 14px; }
@@ -467,16 +542,47 @@
 @media (max-width: 980px) {
   .massar-landing .nav-links { display: none; }
   .massar-landing .nav-inner { gap: 14px; }
-  .massar-landing .nav-burger { display: inline-flex; }
-  /* The login + primary CTA move into the dropdown to make room for the burger. */
+  .massar-landing .nav-menu-pill { display: inline-flex; }
+  /* Swap sides on mobile: logo on the left, MENU pill on the right. */
+  .massar-landing .nav-cta { order: -1; margin-inline-start: 0; }
+  .massar-landing .nav-inner .nav-logo { margin-inline-start: auto; }
+  /* Minimal top bar on mobile: logo + MENU pill. Everything else lives in the card. */
   .massar-landing .nav-cta .login,
-  .massar-landing .nav-cta .btn-primary { display: none; }
-  .massar-landing .nav-mobile.open { display: block; padding: 6px 28px 18px; border-top: 1px solid var(--line); background: color-mix(in srgb, var(--bg) 96%, transparent); }
+  .massar-landing .nav-cta .btn-primary,
+  .massar-landing .nav-cta > .lang-switch { display: none; }
+  .massar-landing .nav-mobile.open {
+    display: block;
+    width: fit-content;
+    min-width: 232px;
+    max-width: 84vw;
+    margin: 6px 20px 14px auto; /* hug content, anchored to the end (logo) side */
+    padding: 16px 20px 18px;
+    border-radius: 1.5rem;
+    background: color-mix(in srgb, var(--ink) 6%, var(--bg2));
+    box-shadow: 0 20px 44px rgba(10, 12, 16, .12);
+    transform-origin: top inline-end;
+    animation: massar-menu-open .3s cubic-bezier(.16, 1, .3, 1);
+  }
+  .massar-landing .nav-mobile.open > a,
+  .massar-landing .nav-mobile.open > .nav-mobile-foot {
+    animation: massar-menu-item .35s cubic-bezier(.16, 1, .3, 1) both;
+  }
+  .massar-landing .nav-mobile.open > *:nth-child(1) { animation-delay: .04s; }
+  .massar-landing .nav-mobile.open > *:nth-child(2) { animation-delay: .08s; }
+  .massar-landing .nav-mobile.open > *:nth-child(3) { animation-delay: .12s; }
+  .massar-landing .nav-mobile.open > *:nth-child(4) { animation-delay: .16s; }
+  .massar-landing .nav-mobile.open > *:nth-child(5) { animation-delay: .20s; }
+  .massar-landing .nav-mobile.open > *:nth-child(6) { animation-delay: .24s; }
   .massar-landing .hero-grid, .massar-landing .schools-grid, .massar-landing .footer-grid { grid-template-columns: 1fr; }
   .massar-landing .feat-grid, .massar-landing .reviews-grid { grid-template-columns: 1fr 1fr; }
   .massar-landing .stats-grid { grid-template-columns: 1fr 1fr; }
   .massar-landing .steps { grid-template-columns: 1fr; gap: 40px; }
-  .massar-landing .steps::before { display: none; }
+  /* Connector becomes vertical, running down the centre of the stacked steps. */
+  .massar-landing .steps-line-h { display: none; }
+  .massar-landing .steps-line-v {
+    display: block; top: 44px; bottom: 44px; width: 6px;
+    left: 50%; transform: translateX(-50%);
+  }
   .massar-landing .hero-visual { min-height: 520px; }
 }
 @media (max-width: 620px) {

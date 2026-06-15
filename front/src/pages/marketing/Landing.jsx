@@ -1,9 +1,62 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
+import { gsap } from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useLocale } from '@/contexts/LocaleContext';
 import MassarLogo from '@/components/ui/MassarLogo';
 import './landing.css';
+
+gsap.registerPlugin(ScrollTrigger);
+
+/* Stacked-card scroll animation for the reviews (ported from the sohub Services flow).
+   Desktop only: pins the wrapper and slides each card up over the previous one. */
+function useReviewsStack(sectionRef, wrapperRef, cardsRef) {
+  useEffect(() => {
+    const ctx = gsap.context(() => {
+      const mm = gsap.matchMedia();
+      // Runs on every viewport (desktop + phone) so the cards stack on scroll everywhere.
+      mm.add('(min-width: 1px)', () => {
+        const cards = cardsRef.current.filter(Boolean);
+        const wrapper = wrapperRef.current;
+        if (!wrapper || cards.length === 0) return;
+
+        cards.forEach((card, i) => {
+          gsap.set(card, { zIndex: i, clipPath: 'inset(0 0 0 0)' });
+          if (i > 0) gsap.set(card, { yPercent: 120, autoAlpha: 0 });
+        });
+
+        cards.forEach((card, i) => {
+          if (i === 0) return;
+          const prev = cards[i - 1];
+          const tl = gsap.timeline({
+            scrollTrigger: {
+              trigger: wrapper,
+              start: () => `top+=${(i - 1) * window.innerHeight * 0.8} top`,
+              end: () => `top+=${i * window.innerHeight * 0.8} top`,
+              scrub: 0.5,
+              invalidateOnRefresh: true,
+              onEnter: () => gsap.set(card, { autoAlpha: 1 }),
+              onLeaveBack: () => gsap.set(card, { autoAlpha: 0 }),
+            },
+          });
+          tl.to(card, { yPercent: 0, ease: 'none', duration: 1 }, 0);
+          tl.to(prev, { clipPath: 'inset(0 0 18% 0)', ease: 'none', duration: 1 }, 0);
+        });
+
+        ScrollTrigger.create({
+          trigger: wrapper,
+          start: 'top top',
+          end: () => `+=${(cards.length - 1) * window.innerHeight * 0.8}`,
+          pin: true,
+          pinSpacing: true,
+          invalidateOnRefresh: true,
+        });
+      });
+    }, sectionRef);
+    return () => ctx.revert();
+  }, [sectionRef, wrapperRef, cardsRef]);
+}
 
 /* Reveal-on-scroll + hide-nav-on-scroll-down, scoped to the landing wrapper. */
 function useLandingMotion(rootRef, navRef) {
@@ -59,8 +112,12 @@ export default function Landing() {
   const rootRef = useRef(null);
   const navRef = useRef(null);
   const trackRef = useRef(null);
+  const reviewsSecRef = useRef(null);
+  const reviewsWrapRef = useRef(null);
+  const reviewCardsRef = useRef([]);
   const [menuOpen, setMenuOpen] = useState(false);
   useLandingMotion(rootRef, navRef);
+  useReviewsStack(reviewsSecRef, reviewsWrapRef, reviewCardsRef);
 
   const scrollShots = (dir) => {
     const track = trackRef.current;
@@ -71,7 +128,7 @@ export default function Landing() {
   };
 
   const Logo = (
-    <Link to="/" className="inline-flex items-center" aria-label={t('ui.landing.brand')}>
+    <Link to="/" className="nav-logo inline-flex items-center" aria-label={t('ui.landing.brand')}>
       <MassarLogo />
     </Link>
   );
@@ -97,28 +154,33 @@ export default function Landing() {
             <Link className="btn btn-primary" to="/login">{t('ui.landing.start_now')}</Link>
             <button
               type="button"
-              className="nav-burger"
-              aria-label={t('ui.landing.nav_features')}
+              className="nav-menu-pill"
+              aria-label={menuOpen ? t('ui.landing.close') : t('ui.landing.menu')}
               aria-expanded={menuOpen}
               onClick={() => setMenuOpen((v) => !v)}
             >
-              {menuOpen ? (
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M18 6 6 18M6 6l12 12" /></svg>
-              ) : (
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
-              )}
+              <span className="nav-menu-label">{menuOpen ? t('ui.landing.close') : t('ui.landing.menu')}</span>
+              <span className="nav-menu-dots" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.8" /><circle cx="12" cy="12" r="1.8" /><circle cx="19" cy="12" r="1.8" /></svg>
+              </span>
             </button>
           </div>
         </div>
 
-        {/* Mobile dropdown menu */}
-        <nav className={`nav-mobile ${menuOpen ? 'open' : ''}`} onClick={() => setMenuOpen(false)}>
-          <a href="#app">{t('ui.landing.nav_app')}</a>
-          <a href="#how">{t('ui.landing.nav_how')}</a>
-          <a href="#reviews">{t('ui.landing.nav_reviews')}</a>
-          <a href="#faq">{t('ui.landing.nav_faq')}</a>
-          <Link to="/login">{t('ui.landing.login')}</Link>
-          <Link className="nav-mobile-cta" to="/login">{t('ui.landing.start_now')}</Link>
+        {/* Mobile dropdown card */}
+        <nav className={`nav-mobile ${menuOpen ? 'open' : ''}`}>
+          <a href="#app" onClick={() => setMenuOpen(false)}>{t('ui.landing.nav_app')}</a>
+          <a href="#how" onClick={() => setMenuOpen(false)}>{t('ui.landing.nav_how')}</a>
+          <a href="#reviews" onClick={() => setMenuOpen(false)}>{t('ui.landing.nav_reviews')}</a>
+          <a href="#faq" onClick={() => setMenuOpen(false)}>{t('ui.landing.nav_faq')}</a>
+          <Link to="/login" onClick={() => setMenuOpen(false)}>{t('ui.landing.login')}</Link>
+          <div className="nav-mobile-foot">
+            <div className="lang-switch">
+              <button type="button" className={isRtl ? 'on' : ''} onClick={() => switchLocale('ar')}>عربي</button>
+              <button type="button" className={!isRtl ? 'on' : ''} onClick={() => switchLocale('fr')}>FR</button>
+            </div>
+            <Link className="nav-mobile-cta" to="/login" onClick={() => setMenuOpen(false)}>{t('ui.landing.start_now')}</Link>
+          </div>
         </nav>
       </header>
 
@@ -218,16 +280,6 @@ export default function Landing() {
           ))}
         </div>
       </div>
-
-      {/* ============ STATS ============ */}
-      <section className="stats">
-        <div className="wrap stats-grid">
-          <div className="stat reveal"><div className="num">+25<i>K</i></div><div className="lbl">{t('ui.landing.stat_students')}</div></div>
-          <div className="stat reveal"><div className="num">٪92</div><div className="lbl">{t('ui.landing.stat_success')}</div></div>
-          <div className="stat reveal"><div className="num">+3000</div><div className="lbl">{t('ui.landing.stat_questions')}</div></div>
-          <div className="stat reveal"><div className="num">+120</div><div className="lbl">{t('ui.landing.stat_schools')}</div></div>
-        </div>
-      </section>
 
       {/* ============ APP SHOTS ============ */}
       <section className="section shots" id="app">
@@ -380,12 +432,57 @@ export default function Landing() {
 
       {/* ============ HOW IT WORKS ============ */}
       <section className="section how" id="how">
+        {/* Abstract 3D crystalline background (faint, behind the content) */}
+        <svg className="how-bg" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="howFacetA" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor="#e8edf6" />
+            </linearGradient>
+            <linearGradient id="howFacetB" x1="1" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#eef2f9" /><stop offset="1" stopColor="#dfe6f2" />
+            </linearGradient>
+            <linearGradient id="howFacetC" x1="0" y1="1" x2="1" y2="0">
+              <stop offset="0" stopColor="#f4f7fc" /><stop offset="1" stopColor="#e3e9f4" />
+            </linearGradient>
+          </defs>
+          <g>
+            <polygon points="0,0 320,0 120,240" fill="url(#howFacetA)" />
+            <polygon points="320,0 120,240 430,210" fill="url(#howFacetB)" />
+            <polygon points="320,0 720,0 430,210" fill="url(#howFacetC)" />
+            <polygon points="720,0 430,210 820,260" fill="url(#howFacetA)" />
+            <polygon points="720,0 1200,0 820,260" fill="url(#howFacetB)" />
+            <polygon points="1200,0 1200,300 820,260" fill="url(#howFacetC)" />
+            <polygon points="0,0 120,240 0,360" fill="url(#howFacetB)" />
+            <polygon points="0,360 120,240 250,470" fill="url(#howFacetC)" />
+            <polygon points="120,240 430,210 250,470" fill="url(#howFacetA)" />
+            <polygon points="250,470 430,210 620,500" fill="url(#howFacetB)" />
+            <polygon points="430,210 820,260 620,500" fill="url(#howFacetC)" />
+            <polygon points="620,500 820,260 980,540" fill="url(#howFacetA)" />
+            <polygon points="820,260 1200,300 980,540" fill="url(#howFacetB)" />
+            <polygon points="980,540 1200,300 1200,600" fill="url(#howFacetC)" />
+            <polygon points="0,360 250,470 0,600" fill="url(#howFacetA)" />
+            <polygon points="250,470 620,500 360,600" fill="url(#howFacetB)" />
+            <polygon points="0,600 250,470 360,600" fill="url(#howFacetC)" />
+            <polygon points="360,600 620,500 720,600" fill="url(#howFacetA)" />
+            <polygon points="620,500 980,540 720,600" fill="url(#howFacetC)" />
+            <polygon points="720,600 980,540 1200,600" fill="url(#howFacetB)" />
+          </g>
+        </svg>
+        <span className="how-veil" aria-hidden="true" />
+
         <div className="wrap">
           <div className="sec-head center">
             <span className="kicker">{t('ui.landing.how_kicker')}</span>
             <h2>{t('ui.landing.how_title')}</h2>
           </div>
           <div className="steps">
+            {/* Animated flowing dashed line connecting the steps (SVG stroke-dashoffset) */}
+            <span className="steps-line steps-line-h" aria-hidden="true">
+              <svg viewBox="0 0 100 6" preserveAspectRatio="none"><line x1="0" y1="3" x2="100" y2="3" /></svg>
+            </span>
+            <span className="steps-line steps-line-v" aria-hidden="true">
+              <svg viewBox="0 0 6 100" preserveAspectRatio="none"><line x1="3" y1="0" x2="3" y2="100" /></svg>
+            </span>
             {['s1', 's2', 's3'].map((s, i) => (
               <div className="step reveal" key={s}>
                 <div className="step-num">{i + 1}</div>
@@ -425,26 +522,29 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ============ REVIEWS ============ */}
-      <section className="section" id="reviews">
+      {/* ============ REVIEWS (stacked-card scroll) ============ */}
+      <section className="section reviews-stack" id="reviews" ref={reviewsSecRef}>
         <div className="wrap">
           <div className="sec-head center">
             <span className="kicker">{t('ui.landing.reviews_kicker')}</span>
             <h2>{t('ui.landing.reviews_title')}</h2>
           </div>
-          <div className="reviews-grid">
+          <div className="reviews-wrapper" ref={reviewsWrapRef}>
             {[
-              { c: '#E8472B', i: 'س', k: 'r1', featured: false },
-              { c: '#1F8A5B', i: 'م', k: 'r2', featured: true },
-              { c: '#2457F5', i: 'ك', k: 'r3', featured: false },
-            ].map((r) => (
-              <article className={`review reveal${r.featured ? ' featured' : ''}`} key={r.k}>
-                <div className="stars">★★★★★</div>
-                <p>{t(`ui.landing.${r.k}_text`)}</p>
-                <div className="review-who">
+              { c: '#E8472B', i: 'س', k: 'r1', bg: '#ffffff' },
+              { c: '#1F8A5B', i: 'م', k: 'r2', bg: '#f4f8fd' },
+              { c: '#2457F5', i: 'ك', k: 'r3', bg: '#fff8f0' },
+            ].map((r, i) => (
+              <article className="review-card" key={r.k} ref={(el) => { reviewCardsRef.current[i] = el; }} style={{ background: r.bg }}>
+                <div className="review-head">
                   <span className="av" style={{ background: r.c }}>{r.i}</span>
-                  <div><b>{t(`ui.landing.${r.k}_name`)}</b><span>{t(`ui.landing.${r.k}_meta`)}</span></div>
+                  <div className="review-who-text">
+                    <b>{t(`ui.landing.${r.k}_name`)}</b>
+                    <span>{t(`ui.landing.${r.k}_meta`)}</span>
+                  </div>
+                  <div className="stars">★★★★★</div>
                 </div>
+                <p className="review-quote">{t(`ui.landing.${r.k}_text`)}</p>
               </article>
             ))}
           </div>
