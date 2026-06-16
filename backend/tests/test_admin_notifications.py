@@ -142,3 +142,22 @@ async def test_candidate_ready_excluded_when_exam_scheduled(client, seeded_db):
     await QuizSession(user_id=c.id, question_category="signalisation", status="completed", score=80, total_questions=10).insert()
     await ExamSchedule(user_id=c.id, auto_school_id=seeded_db["school"].id, exam_date=_day(3), status="scheduled").insert()
     assert "candidate_ready" not in await _types(client, headers)
+
+
+@pytest.mark.asyncio
+async def test_mark_read_and_read_all(client, seeded_db):
+    headers = await _admin_headers(client)
+    c = await _cand(seeded_db, "readflow@test.tn")
+    await ExamSchedule(user_id=c.id, auto_school_id=seeded_db["school"].id, exam_date=_day(1), status="scheduled").insert()
+    # First GET materialises + returns unreadCount >= 1
+    first = (await client.get("/api/admin/notifications", headers=headers)).json()
+    assert first["unreadCount"] >= 1
+    nid = first["notifications"]["data"][0]["id"]
+    # Mark one read
+    r = await client.patch(f"/api/admin/notifications/{nid}/read", headers=headers)
+    assert r.status_code == 200
+    # read-all clears the rest
+    r2 = await client.post("/api/admin/notifications/read-all", headers=headers)
+    assert r2.status_code == 200
+    after = (await client.get("/api/admin/notifications", headers=headers)).json()
+    assert after["unreadCount"] == 0

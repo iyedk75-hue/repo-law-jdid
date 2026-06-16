@@ -167,3 +167,23 @@ async def index(page: int = Query(1, ge=1), user: User = Depends(require_school_
         },
         "unreadCount": unread_count,
     }
+
+
+@router.patch("/{notification_id}/read")
+async def mark_read(notification_id: str, user: User = Depends(require_school_admin)):
+    notif = await Notification.find_one(
+        Notification.id == PydanticObjectId(notification_id),
+        Notification.user_id == user.id,
+    )
+    if notif:
+        notif.is_read = True
+        await notif.save()
+    return {"ok": True}
+
+
+@router.post("/read-all")
+async def mark_all_read(user: User = Depends(require_school_admin)):
+    await Notification.find(
+        Notification.user_id == user.id, Notification.is_read == False
+    ).update({"$set": {"is_read": True}})
+    return {"ok": True}
