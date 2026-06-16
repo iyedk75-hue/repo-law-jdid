@@ -37,6 +37,7 @@ from app.routers import (
     admin_exams,
     admin_insights,
     admin_logs,
+    admin_notifications,
     admin_planning,
     admin_questions,
     admin_school_admins,
@@ -290,10 +291,11 @@ for r in _shared:
     app.include_router(r, prefix=ADMIN_PREFIX, dependencies=[Depends(require_school_admin)])
     app.include_router(r, prefix=SUPER_ADMIN_PREFIX, dependencies=[Depends(require_super_admin)])
 
-# School admin–only routes (exams, cars, driving-lesson planning)
+# School admin–only routes (exams, cars, driving-lesson planning, notifications)
 app.include_router(admin_exams.router, prefix=ADMIN_PREFIX, dependencies=[Depends(require_school_admin)])
 app.include_router(admin_cars.router, prefix=ADMIN_PREFIX, dependencies=[Depends(require_school_admin)])
 app.include_router(admin_planning.router, prefix=ADMIN_PREFIX, dependencies=[Depends(require_school_admin)])
+app.include_router(admin_notifications.router, prefix=ADMIN_PREFIX, dependencies=[Depends(require_school_admin)])
 
 # Super admin–only routes (questions, courses, schools, school-admins)
 app.include_router(admin_questions.router, prefix=SUPER_ADMIN_PREFIX)
