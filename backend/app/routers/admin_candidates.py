@@ -12,51 +12,13 @@ from app.deps import require_admin, hash_password, clear_user_sessions
 from app.datetime_utils import utc_iso
 from app.pagination import DEFAULT_PAGE_SIZE, normalize_per_page
 from app.models.models import AutoSchool, ExamSchedule, LoginLog, Notification, QuizSession, User
+from app.notifications import notify_type_change
 from app.schemas.schemas import UserOut
 
 UPLOAD_DIR = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "uploads", "avatars")
 
 router = APIRouter(prefix="/candidates", tags=["admin-candidates"])
 PER_PAGE = DEFAULT_PAGE_SIZE
-
-
-async def _notify_type_change(candidate, old_type: str, new_type: str, actor, override: bool) -> None:
-    """Inform super admins (read-only) that a candidate's type changed.
-
-    This notification IS the audit record: it carries from/to/by/override/school/time.
-    The actor is not notified (a super admin changing a type doesn't ping themselves).
-    """
-    school_name = ""
-    if candidate.auto_school_id:
-        school = await AutoSchool.get(candidate.auto_school_id)
-        school_name = school.name if school else ""
-    message = f"{actor.name} a changé {candidate.name} de « {old_type} » à « {new_type} »."
-    if override:
-        message += " (sans examen réussi enregistré)"
-    supers = await User.find(User.role == "super_admin").to_list()
-    for sa in supers:
-        if sa.id == actor.id:
-            continue
-        await Notification(
-            user_id=sa.id,
-            title="Changement de type",
-            message=message,
-            type="account_type_changed",
-            action_type="account_type_changed",
-            ref_id=candidate.id,
-            status="info",
-            meta={
-                "candidate_id": str(candidate.id),
-                "candidate_name": candidate.name,
-                "from": old_type,
-                "to": new_type,
-                "by_name": actor.name,
-                "by_role": actor.role,
-                "override": override,
-                "school_name": school_name,
-                "at": datetime.now(timezone.utc).isoformat(),
-            },
-        ).insert()
 
 
 def _scope_filter(user: User):
@@ -456,7 +418,7 @@ async def update(
             )
             override = passed is None
         candidate.account_type = account_type
-        await _notify_type_change(candidate, old_type, account_type, user, override)
+        await notify_type_change(candidate, old_type, account_type, user, override)
     if status:
         if user.role != "super_admin":
             raise HTTPException(status_code=403, detail="Only super admin can change candidate status")
