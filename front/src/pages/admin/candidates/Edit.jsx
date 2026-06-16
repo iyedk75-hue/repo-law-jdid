@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/contexts/AuthContext';
 import AppLayout from '@/layouts/AppLayout';
 import CandidateForm from './CandidateForm';
+import ConfirmPopup from '@/components/ui/ConfirmPopup';
 import api from '@/lib/api';
 
 const candidateCardClass = 'rounded-[32px] border border-[rgba(251,146,60,0.10)] bg-white px-6 py-7 shadow-[0_16px_38px_rgba(234,88,12,0.08)] sm:px-8 sm:py-8';
@@ -20,6 +21,7 @@ export default function CandidatesEdit() {
   const [errors, setErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [processing, setProcessing] = useState(false);
+  const [overrideForm, setOverrideForm] = useState(null);
 
   useEffect(() => {
     api.get(`${apiBasePath}/candidates/${id}/edit`).then((data) => {
@@ -37,20 +39,17 @@ export default function CandidatesEdit() {
     navigate(`${adminBasePath}/candidates/${id}`, { replace: true });
   }, [adminBasePath, id, navigate]);
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  const saveCandidate = async (formData) => {
     setProcessing(true);
     setErrors({});
     setFormError('');
-    const formData = new FormData(e.target);
     try {
-      const data = await api.patch(`${apiBasePath}/candidates/${id}`, formData);
-      const flashMessage = (!isSuperAdmin && data?.pending_account_type)
-        ? t('ui.admin_candidates.request_sent')
-        : t('ui.flash.candidate_updated');
-      navigate(`${adminBasePath}/candidates`, { state: { flash: { status: flashMessage } } });
+      await api.patch(`${apiBasePath}/candidates/${id}`, formData);
+      navigate(`${adminBasePath}/candidates`, { state: { flash: { status: t('ui.flash.candidate_updated') } } });
     } catch (err) {
-      if (Object.keys(err.errors || {}).length > 0) {
+      if (err.status === 403 && err.message === 'cannot_revert_type') {
+        setFormError(t('ui.admin_candidates.cannot_revert_type'));
+      } else if (Object.keys(err.errors || {}).length > 0) {
         setErrors(err.errors);
       } else if (err.message) {
         setErrors({ auto_school_id: [err.message] });
@@ -59,6 +58,18 @@ export default function CandidatesEdit() {
     } finally {
       setProcessing(false);
     }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    const formData = new FormData(e.target);
+    // Soft gate: promoting to conduite without a passed exam on record needs a confirm.
+    const nextType = formData.get('account_type');
+    if (nextType === 'conduite' && candidate.account_type === 'code' && !candidate.has_passed_exam) {
+      setOverrideForm(formData);
+      return;
+    }
+    saveCandidate(formData);
   };
 
   if (!candidate) return null;
@@ -87,6 +98,14 @@ export default function CandidatesEdit() {
           </div>
         </div>
       </div>
+      <ConfirmPopup
+        show={!!overrideForm}
+        title={t('ui.admin_candidates.type_override_title')}
+        message={t('ui.admin_candidates.type_override_confirm')}
+        confirmLabel={t('ui.admin_candidates.type_override_confirm_cta')}
+        onCancel={() => setOverrideForm(null)}
+        onConfirm={() => { const f = overrideForm; setOverrideForm(null); saveCandidate(f); }}
+      />
     </AppLayout>
   );
 }

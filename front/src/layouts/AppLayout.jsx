@@ -5,12 +5,12 @@ import FlashBanner from '@/components/ui/FlashBanner';
 import Navigation, { Topbar } from '@/components/Navigation';
 import ExamNotificationPopup from '@/components/ui/ExamNotificationPopup';
 import DrivingSessionPopup from '@/components/ui/DrivingSessionPopup';
-import TypeRequestPopup from '@/components/ui/TypeRequestPopup';
+import ExamFollowupPopup from '@/components/ui/ExamFollowupPopup';
 import ChatWidget from '@/components/chatbot/ChatWidget';
 import WhatsAppFab from '@/components/ui/WhatsAppFab';
 
 export default function AppLayout({ header, flash, children, headerClassName = '' }) {
-  const { user, isAdmin, isSuperAdmin, isCandidate } = useAuth();
+  const { user, isAdmin, isSchoolAdmin, isSuperAdmin, isCandidate } = useAuth();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [showNotifPopup, setShowNotifPopup] = useState(false);
   useLocale();
@@ -57,7 +57,7 @@ export default function AppLayout({ header, flash, children, headerClassName = '
 
       {isCandidate && <ExamNotificationPopup forceOpen={showNotifPopup} onForceClose={() => setShowNotifPopup(false)} />}
       {isCandidate && <DrivingSessionPopup />}
-      {isSuperAdmin && <TypeRequestPopup />}
+      {isSchoolAdmin && <ExamFollowupPopup />}
       {isCandidate && <WhatsAppFab />}
       {user && <ChatWidget />}
     </div>

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useTranslation } from 'react-i18next';
 
-export default function ConfirmPopup({ show, title, message, onConfirm, onCancel }) {
+export default function ConfirmPopup({ show, title, message, onConfirm, onCancel, confirmLabel, cancelLabel }) {
   const { t } = useTranslation();
   const confirmButtonClass = 'inline-flex items-center justify-center rounded-full border border-transparent bg-gradient-to-r from-[#d97706] via-[#ea580c] to-[#f97316] px-4 py-2.5 text-sm font-semibold text-white shadow-[0_16px_34px_rgba(217,119,6,0.28)] transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_20px_38px_rgba(234,88,12,0.34)] focus:outline-none focus:ring-4 focus:ring-[#f59e0b]/20';
   const cancelButtonClass = 'inline-flex items-center justify-center rounded-2xl border border-[rgba(251,146,60,0.22)] bg-white px-4 py-2.5 text-sm font-semibold text-[#7c2d12] transition hover:bg-[#fff7ed] focus:outline-none focus:ring-4 focus:ring-[#fdba74]/15';
@@ -38,8 +38,8 @@ export default function ConfirmPopup({ show, title, message, onConfirm, onCancel
           <p className="mt-2 text-sm leading-7 text-[#7c2d12]">{message}</p>
         </div>
         <div className="mt-6 flex items-center justify-end gap-3">
-          <button type="button" onClick={onCancel} className={cancelButtonClass}>{t('ui.common.cancel')}</button>
-          <button type="button" onClick={onConfirm} className={confirmButtonClass}>{t('ui.common.confirm')}</button>
+          <button type="button" onClick={onCancel} className={cancelButtonClass}>{cancelLabel || t('ui.common.cancel')}</button>
+          <button type="button" onClick={onConfirm} className={confirmButtonClass}>{confirmLabel || t('ui.common.confirm')}</button>
         </div>
       </div>
     </div>
