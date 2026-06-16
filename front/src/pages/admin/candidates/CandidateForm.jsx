@@ -129,27 +129,21 @@ export default function CandidateForm({
         <InputError messages={errors.gender} className="mt-2" />
       </div>
 
-      <div>
-        <label className={candidateLabelClass}>{t('ui.admin_candidates.account_type')}</label>
-        <Select
-          name="account_type"
-          className="profile-select-field mt-2"
-          defaultValue={candidate.account_type || 'code'}
-          options={[
-            { value: 'code', label: t('ui.admin_candidates.type_code') },
-            { value: 'conduite', label: t('ui.admin_candidates.type_conduite') },
-          ]}
-        />
-        {!isSuperAdmin && (
-          <p className="mt-1 text-xs text-[#9a3412]">{t('ui.admin_candidates.type_request_hint')}</p>
-        )}
-        {candidate.pending_account_type && (
-          <p className="mt-1 text-xs font-semibold text-amber-700">
-            {t('ui.admin_candidates.type_pending', { type: t(`ui.admin_candidates.type_${candidate.pending_account_type}`) })}
-          </p>
-        )}
-        <InputError messages={errors.account_type} className="mt-2" />
-      </div>
+      {isSuperAdmin && (
+        <div>
+          <label className={candidateLabelClass}>{t('ui.admin_candidates.account_type')}</label>
+          <Select
+            name="account_type"
+            className="profile-select-field mt-2"
+            defaultValue={candidate.account_type || 'code'}
+            options={[
+              { value: 'code', label: t('ui.admin_candidates.type_code') },
+              { value: 'conduite', label: t('ui.admin_candidates.type_conduite') },
+            ]}
+          />
+          <InputError messages={errors.account_type} className="mt-2" />
+        </div>
+      )}
 
       {isEdit && (
         <div>
