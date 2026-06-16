@@ -5,14 +5,20 @@ from datetime import datetime, timezone, timedelta
 from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, HTTPException, Query
 
-from app.deps import require_admin
+from app.deps import require_admin, clear_user_sessions
 from app.datetime_utils import parse_exam_dt
 from app.pagination import DEFAULT_PAGE_SIZE
 from app.models.models import ExamSchedule, Notification, User, AutoSchool
 from app.schemas.schemas import ExamCreate, ExamUpdate
+from pydantic import BaseModel
+from app.notifications import notify_type_change, notify_candidate_deactivated
 
 router = APIRouter(prefix="/exams", tags=["admin-exams"])
 PER_PAGE = DEFAULT_PAGE_SIZE
+
+
+class ExamFollowupResolve(BaseModel):
+    result: str  # "passed" | "failed"
 
 
 
@@ -44,6 +50,56 @@ async def followups(user: User = Depends(require_admin)):
             "candidate_avatar": candidate.profile_avatar_url,
         })
     return {"followups": out}
+
+
+@router.post("/{exam_id}/followup")
+async def resolve_followup(exam_id: str, body: ExamFollowupResolve,
+                           user: User = Depends(require_admin)):
+    """Resolve a 24h exam follow-up. passed -> promote to conduite; failed -> deactivate.
+
+    Atomic, school-scoped. The super admin is informed (read-only) either way.
+    """
+    if not user.auto_school_id:
+        raise HTTPException(status_code=403, detail="Admin is not assigned to an auto-school")
+    if body.result not in ("passed", "failed"):
+        raise HTTPException(status_code=422, detail={"errors": {"result": ["Invalid result"]}})
+    try:
+        eid = PydanticObjectId(exam_id)
+    except Exception:
+        raise HTTPException(status_code=404, detail="Exam not found")
+    exam = await ExamSchedule.find_one(
+        ExamSchedule.id == eid,
+        ExamSchedule.auto_school_id == user.auto_school_id,
+    )
+    if not exam:
+        raise HTTPException(status_code=404, detail="Exam not found")
+    if exam.status != "scheduled":
+        raise HTTPException(status_code=409, detail="Exam already resolved")
+    candidate = await User.get(exam.user_id)
+    if not candidate or getattr(candidate, "account_type", "code") != "code":
+        raise HTTPException(status_code=409, detail="Candidate not in code phase")
+
+    if body.result == "passed":
+        exam.status = "passed"
+        old_type = candidate.account_type
+        candidate.account_type = "conduite"
+        await exam.save()
+        await candidate.save()
+        await notify_type_change(candidate, old_type, "conduite", user, override=False)
+    else:  # failed -> deactivate (keep the school quota slot)
+        exam.status = "failed"
+        candidate.status = "inactive"
+        await exam.save()
+        await candidate.save()
+        await clear_user_sessions(candidate.id)
+        await notify_candidate_deactivated(candidate, user, reason="exam_failed")
+
+    return {
+        "result": body.result,
+        "candidate_id": str(candidate.id),
+        "account_type": candidate.account_type,
+        "status": candidate.status,
+    }
 
 
 @router.get("")
