@@ -20,49 +20,41 @@ router = APIRouter(prefix="/candidates", tags=["admin-candidates"])
 PER_PAGE = DEFAULT_PAGE_SIZE
 
 
-async def _resolve_pending_notifications(candidate_id, status: str) -> None:
-    await Notification.find(
-        Notification.ref_id == candidate_id,
-        Notification.action_type == "account_type_request",
-        Notification.status == "pending",
-    ).update({"$set": {"status": status, "is_read": True}})
+async def _notify_type_change(candidate, old_type: str, new_type: str, actor, override: bool) -> None:
+    """Inform super admins (read-only) that a candidate's type changed.
 
-
-async def _clear_pending_account_type(candidate, status: str) -> None:
-    if candidate.pending_account_type:
-        candidate.pending_account_type = None
-        candidate.pending_account_type_by = None
-        candidate.pending_account_type_at = None
-        await _resolve_pending_notifications(candidate.id, status)
-
-
-async def _request_account_type_change(candidate, new_type: str, requester) -> None:
-    # Supersede any prior pending request, then record the new one + notify super admins.
-    await _resolve_pending_notifications(candidate.id, "superseded")
-    candidate.pending_account_type = new_type
-    candidate.pending_account_type_by = requester.id
-    candidate.pending_account_type_at = datetime.now(timezone.utc)
+    This notification IS the audit record: it carries from/to/by/override/school/time.
+    The actor is not notified (a super admin changing a type doesn't ping themselves).
+    """
     school_name = ""
     if candidate.auto_school_id:
         school = await AutoSchool.get(candidate.auto_school_id)
         school_name = school.name if school else ""
+    message = f"{actor.name} a changé {candidate.name} de « {old_type} » à « {new_type} »."
+    if override:
+        message += " (sans examen réussi enregistré)"
     supers = await User.find(User.role == "super_admin").to_list()
     for sa in supers:
+        if sa.id == actor.id:
+            continue
         await Notification(
             user_id=sa.id,
-            title="Demande de changement de type",
-            message=f"{requester.name} demande de passer {candidate.name} en « {new_type} ».",
-            type="account_type_request",
-            action_type="account_type_request",
+            title="Changement de type",
+            message=message,
+            type="account_type_changed",
+            action_type="account_type_changed",
             ref_id=candidate.id,
-            status="pending",
+            status="info",
             meta={
                 "candidate_id": str(candidate.id),
                 "candidate_name": candidate.name,
-                "current_type": candidate.account_type,
-                "requested_type": new_type,
-                "requested_by_name": requester.name,
+                "from": old_type,
+                "to": new_type,
+                "by_name": actor.name,
+                "by_role": actor.role,
+                "override": override,
                 "school_name": school_name,
+                "at": datetime.now(timezone.utc).isoformat(),
             },
         ).insert()
 
@@ -300,6 +292,23 @@ async def create(
                 f.write(contents)
             candidate.profile_avatar_url = f"/uploads/avatars/{fname}"
     await candidate.insert()
+
+    # Notify the school admin when a SUPER-ADMIN adds a candidate to their school.
+    # (A school admin adding their own candidate does not ping themselves.)
+    if user.role == "super_admin" and candidate.auto_school_id:
+        school_admin = await User.find_one(
+            User.role == "admin", User.auto_school_id == candidate.auto_school_id
+        )
+        if school_admin:
+            await Notification(
+                user_id=school_admin.id,
+                title="Nouveau candidat ajouté",
+                message=f"{candidate.name} a été ajouté à votre auto-école par le super-admin.",
+                type="candidate_added",
+                ref_id=candidate.id,
+                meta={"candidate_id": str(candidate.id), "candidate_name": candidate.name},
+            ).insert()
+
     return UserOut(id=str(candidate.id), name=candidate.name, email=candidate.email,
                    phone=candidate.phone, role=candidate.role, status=candidate.status,
                    gender=candidate.gender, account_type=getattr(candidate, "account_type", "code"),
@@ -375,7 +384,9 @@ async def edit_form(candidate_id: str, user: User = Depends(require_admin)):
                   phone=candidate.phone, role=candidate.role, status=candidate.status,
                   gender=candidate.gender, account_type=getattr(candidate, "account_type", "code"),
                   profile_avatar_url=candidate.profile_avatar_url).model_dump()
-    out["pending_account_type"] = candidate.pending_account_type
+    out["has_passed_exam"] = await ExamSchedule.find_one(
+        ExamSchedule.user_id == candidate.id, ExamSchedule.status == "passed"
+    ) is not None
     return {"candidate": out, "schools": [{"id": str(s.id), "name": s.name} for s in schools]}
 
 
@@ -426,16 +437,24 @@ async def update(
         candidate.phone = phone
     if gender:
         candidate.gender = gender
-    # Account type (code | conduite): a super admin applies it directly; a school
-    # admin's change is recorded as a request for super-admin approval (Phase 2).
-    if account_type:
+    # Account type (code | conduite) — applied directly to the DB.
+    #  • School admin: forward-only (code → conduite). Reverting to code is super-admin only.
+    #  • Soft gate: switching to conduite without a passed exam on record is allowed but flagged.
+    #  • Super admins are then informed via a read-only notification (the audit record).
+    if account_type and account_type != candidate.account_type:
         if account_type not in ("code", "conduite"):
             raise HTTPException(status_code=422, detail={"errors": {"account_type": ["Type invalide"]}})
-        if user.role == "super_admin":
-            candidate.account_type = account_type
-            await _clear_pending_account_type(candidate, "superseded")
-        elif account_type != candidate.account_type:
-            await _request_account_type_change(candidate, account_type, user)
+        if account_type == "code" and user.role != "super_admin":
+            raise HTTPException(status_code=403, detail="cannot_revert_type")
+        old_type = candidate.account_type
+        override = False
+        if account_type == "conduite":
+            passed = await ExamSchedule.find_one(
+                ExamSchedule.user_id == candidate.id, ExamSchedule.status == "passed"
+            )
+            override = passed is None
+        candidate.account_type = account_type
+        await _notify_type_change(candidate, old_type, account_type, user, override)
     if status:
         if user.role != "super_admin":
             raise HTTPException(status_code=403, detail="Only super admin can change candidate status")
@@ -474,7 +493,6 @@ async def update(
                   phone=candidate.phone, role=candidate.role, status=candidate.status,
                   gender=candidate.gender, account_type=getattr(candidate, "account_type", "code"),
                   profile_avatar_url=candidate.profile_avatar_url).model_dump()
-    out["pending_account_type"] = candidate.pending_account_type
     return out
 
 
