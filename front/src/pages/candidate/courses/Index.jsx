@@ -5,11 +5,14 @@ import { useLocale } from '@/contexts/LocaleContext';
 import AppLayout from '@/layouts/AppLayout';
 import { SkeletonCourseGrid } from '@/components/ui/Skeleton';
 import ScrollToggleButton from '@/components/ui/ScrollToggleButton';
+import ScreenWatermark from '@/components/ui/ScreenWatermark';
+import useContentProtection from '@/hooks/useContentProtection';
 import api from '@/lib/api';
 
 export default function CoursesIndex() {
   const { t } = useTranslation();
   const { locale } = useLocale();
+  useContentProtection();
   const [courses, setCourses] = useState([]);
   const [categoryLabels, setCategoryLabels] = useState({});
   const [blocked, setBlocked] = useState(false);
@@ -65,6 +68,7 @@ export default function CoursesIndex() {
 
   return (
     <AppLayout header={header} headerClassName="page-header-plain">
+      <ScreenWatermark />
       <div className="candidate-page-content-start pb-10">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
 

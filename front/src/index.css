@@ -1934,6 +1934,15 @@ body.dark-mode .cand-option-selected {
 /* Hide the WhatsApp contact FAB while an exam/quiz is in progress. */
 body.exam-active .massar-wa-fab { display: none !important; }
 
+/* Content protection (courses / exams): deter copying. Inputs stay usable. */
+body.content-protected, body.content-protected * {
+  -webkit-user-select: none; -moz-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+}
+body.content-protected input, body.content-protected textarea,
+body.content-protected [contenteditable="true"] { -webkit-user-select: text; user-select: text; }
+body.content-protected img, body.content-protected video { -webkit-user-drag: none; user-drag: none; }
+
 /* Answer text was near-black (text-[#1c1917]) → invisible on the dark option. */
 body.dark-mode .cand-option-text { color: #ece3d6; }
 body.dark-mode .cand-option-selected .cand-option-text { color: #fdba74; }

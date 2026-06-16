@@ -7,6 +7,8 @@ import ConfirmPopup from '@/components/ui/ConfirmPopup';
 import InputError from '@/components/ui/InputError';
 import Loader from '@/components/ui/Loader';
 import ScrollToggleButton from '@/components/ui/ScrollToggleButton';
+import ScreenWatermark from '@/components/ui/ScreenWatermark';
+import useContentProtection from '@/hooks/useContentProtection';
 import api from '@/lib/api';
 
 const CHAPTER_DISPLAY_ORDER = {
@@ -64,6 +66,9 @@ export default function Quiz() {
     document.body.classList.toggle('exam-active', state === 'active');
     return () => document.body.classList.remove('exam-active');
   }, [state]);
+
+  // Deter copying during the active exam (browsers can't block screenshots).
+  useContentProtection(state === 'active');
 
   const syncChaptersGridHeight = useCallback(() => {
     const node = chaptersGridRef.current;
@@ -458,6 +463,7 @@ export default function Quiz() {
   /* ── All other states ── */
   return (
     <AppLayout header={state === 'chapters' ? header : null} headerClassName="page-header-plain">
+      {state === 'active' && <ScreenWatermark />}
       <audio ref={audioRef} style={{ display: 'none' }} />
       <Snackbar
         open={snackbar.open}

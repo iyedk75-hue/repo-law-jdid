@@ -8,6 +8,8 @@ import { SkeletonDetail } from '@/components/ui/Skeleton';
 import Select from '@/components/ui/Select';
 import PdfCanvasViewer from '@/components/PdfCanvasViewer';
 import ScrollToggleButton from '@/components/ui/ScrollToggleButton';
+import ScreenWatermark from '@/components/ui/ScreenWatermark';
+import useContentProtection from '@/hooks/useContentProtection';
 import api from '@/lib/api';
 
 const MOBILE_BREAKPOINT = 768;
@@ -16,6 +18,7 @@ export default function CoursesShow() {
   const { t } = useTranslation();
   const { locale } = useLocale();
   const { id } = useParams();
+  useContentProtection();
   const [selectedResourceKey, setSelectedResourceKey] = useState('');
 
   const [course, setCourse] = useState(null);
@@ -181,6 +184,7 @@ export default function CoursesShow() {
 
   return (
     <AppLayout>
+      <ScreenWatermark />
       <div className="relative overflow-hidden py-8 sm:py-10">
         <div className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[28rem] bg-[radial-gradient(circle_at_top,rgba(251,191,36,0.18),transparent_42%),radial-gradient(circle_at_80%_10%,rgba(234,88,12,0.12),transparent_28%)]" />
 
