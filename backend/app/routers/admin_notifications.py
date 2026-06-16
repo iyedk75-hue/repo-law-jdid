@@ -38,12 +38,17 @@ async def _ensure_row(admin_id, type_, ref_id, meta, title, message):
     ).insert()
 
 
-async def _required_categories() -> set:
-    """Distinct chapter categories (excluding the final exam) that candidates must cover."""
+async def _required_categories() -> set[str]:
+    """Active chapter categories (excluding the final exam) a candidate must cover.
+
+    Mirrors the candidate quiz, which only offers categories that have active
+    questions. The question bank is global (super-admin managed), so it is not
+    scoped per school.
+    """
     try:
-        cats = await Question.get_motor_collection().distinct("category")
+        cats = await Question.get_motor_collection().distinct("category", {"is_active": True})
     except Exception:
-        qs = await Question.find_all().to_list()
+        qs = await Question.find(Question.is_active == True).to_list()  # noqa: E712
         cats = {q.category for q in qs}
     return {c for c in cats if c and c != "final_exam"}
 
