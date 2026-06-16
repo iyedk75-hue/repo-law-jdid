@@ -1,15 +1,49 @@
 """Admin exams CRUD — uses ExamSchedule model."""
 
+from datetime import datetime, timezone, timedelta
+
 from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, HTTPException, Query
 
 from app.deps import require_admin
+from app.datetime_utils import parse_exam_dt
 from app.pagination import DEFAULT_PAGE_SIZE
 from app.models.models import ExamSchedule, Notification, User, AutoSchool
 from app.schemas.schemas import ExamCreate, ExamUpdate
 
 router = APIRouter(prefix="/exams", tags=["admin-exams"])
 PER_PAGE = DEFAULT_PAGE_SIZE
+
+
+
+@router.get("/followups")
+async def followups(user: User = Depends(require_admin)):
+    """School-admin nudge: active 'code' candidates whose scheduled exam was 24h+
+    ago and who still haven't been moved to 'conduite' — "did this candidate pass?"."""
+    if not user.auto_school_id:
+        return {"followups": []}
+    now = datetime.now(timezone.utc)
+    rows = await ExamSchedule.find(
+        ExamSchedule.auto_school_id == user.auto_school_id,
+        ExamSchedule.status == "scheduled",
+    ).sort(+ExamSchedule.exam_date).to_list()
+    out = []
+    for e in rows:
+        dt = parse_exam_dt(e.exam_date)
+        if dt is None or now < dt + timedelta(hours=24):
+            continue
+        candidate = await User.get(e.user_id)
+        if (not candidate or candidate.status != "active"
+                or getattr(candidate, "account_type", "code") != "code"):
+            continue
+        out.append({
+            "exam_id": str(e.id),
+            "exam_date": e.exam_date,
+            "candidate_id": str(candidate.id),
+            "candidate_name": candidate.name,
+            "candidate_avatar": candidate.profile_avatar_url,
+        })
+    return {"followups": out}
 
 
 @router.get("")

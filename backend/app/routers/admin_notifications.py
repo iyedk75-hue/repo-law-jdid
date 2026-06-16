@@ -12,7 +12,7 @@ from beanie import PydanticObjectId
 from fastapi import APIRouter, Depends, Query
 
 from app.deps import require_school_admin
-from app.datetime_utils import utc_iso
+from app.datetime_utils import utc_iso, parse_exam_dt
 from app.pagination import DEFAULT_PAGE_SIZE
 from app.models.models import (
     Notification, User, ExamSchedule, DrivingSession, QuizSession, Question,
@@ -21,19 +21,6 @@ from app.models.models import (
 router = APIRouter(prefix="/notifications", tags=["admin-notifications"])
 PER_PAGE = DEFAULT_PAGE_SIZE
 
-
-def _parse_exam_dt(value: str):
-    """Parse an 'YYYY-MM-DD' (or ISO) exam/session date to an aware UTC datetime."""
-    if not value:
-        return None
-    raw = value.strip().replace("Z", "")
-    for candidate in (raw, raw[:10]):
-        try:
-            dt = datetime.fromisoformat(candidate)
-        except ValueError:
-            continue
-        return dt if dt.tzinfo else dt.replace(tzinfo=timezone.utc)
-    return None
 
 
 async def _ensure_row(admin_id, type_, ref_id, meta, title, message):
@@ -63,7 +50,7 @@ async def ensure_admin_notifications(admin: User) -> None:
         ExamSchedule.auto_school_id == sid, ExamSchedule.status == "scheduled"
     ).to_list()
     for e in exams:
-        dt = _parse_exam_dt(e.exam_date)
+        dt = parse_exam_dt(e.exam_date)
         if dt is None:
             continue
         cand = await User.get(e.user_id)
