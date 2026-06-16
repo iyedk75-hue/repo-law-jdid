@@ -573,6 +573,12 @@
       "type_request_hint": "La modification du type sera soumise au super-admin pour validation.",
       "type_pending": "En attente d'approbation : {{type}}",
       "request_sent": "Demande envoyée au super-admin.",
+      "type_applies_now": "Le changement de type s'applique immédiatement ; le super-admin en est informé.",
+      "type_revert_locked": "Vous ne pouvez pas revenir au code — seul le super-admin le peut.",
+      "type_override_title": "Confirmer le changement de type",
+      "type_override_confirm": "Aucun examen réussi enregistré pour ce candidat. Le passer en « conduite » quand même ?",
+      "type_override_confirm_cta": "Oui, le passer quand même",
+      "cannot_revert_type": "Seul le super-admin peut ramener un candidat au code.",
       "status": "Statut",
       "status_active": "Actif",
       "status_inactive": "Inactif",
@@ -831,6 +837,39 @@
       "next": "Suivant",
       "page_size": "Éléments par page",
       "items_option": "{{count}} éléments"
+    },
+    "exam_followup": {
+      "title": "Résultat de l'examen",
+      "question": "Le candidat {{name}} a-t-il réussi son examen ?",
+      "exam_date": "Date de l'examen : {{date}}",
+      "no": "Non",
+      "yes": "Oui, configurer le candidat"
+    },
+    "admin_notifications": {
+      "title": "Notifications",
+      "empty": "Aucune notification",
+      "mark_all_read": "Tout marquer comme lu",
+      "view": "Voir le candidat",
+      "candidate_added": {
+        "title": "Nouveau candidat",
+        "message": "{{name}} a été ajouté à votre auto-école par le super-admin."
+      },
+      "exam_result_due": {
+        "title": "Résultat d'examen à enregistrer",
+        "message": "L'examen de {{name}} du {{date}} est passé. Enregistrez le résultat."
+      },
+      "exam_upcoming": {
+        "title": "Examen à venir",
+        "message": "{{name}} a un examen le {{date}}."
+      },
+      "driving_session_today": {
+        "title": "Séance de conduite aujourd'hui",
+        "message": "{{name}} a une séance de conduite aujourd'hui."
+      },
+      "candidate_ready": {
+        "title": "Candidat prêt pour l'examen",
+        "message": "{{name}} a terminé toutes les leçons et peut passer l'examen."
+      }
     },
     "notifications": {
       "title": "Notifications",

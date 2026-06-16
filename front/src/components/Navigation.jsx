@@ -106,41 +106,28 @@ function SidebarNavLink({ to, icon, label, active, onClick, locked = false, lock
 /* ── Topbar (exported) ─────────────────────────────────────────── */
 
 export function Topbar({ onToggleMobile, onNotificationClick }) {
-  const { t } = useTranslation();
-  const { user, logout, isCandidate, isSuperAdmin } = useAuth();
+  const { t, i18n } = useTranslation();
+  const { user, logout, isCandidate, isSuperAdmin, isSchoolAdmin, adminBasePath } = useAuth();
   const [darkMode, setDarkMode] = useState(() => localStorage.getItem('massar-dark') === '1');
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifs, setNotifs] = useState([]);
-  const [pendingCount, setPendingCount] = useState(0);
+  const [unread, setUnread] = useState(0);
   const dropdownRef = useRef(null);
   const notifRef = useRef(null);
 
+  const notifEndpoint = isSuperAdmin ? '/super-admin/notifications' : isSchoolAdmin ? '/admin/notifications' : null;
   const loadNotifs = useCallback(async () => {
-    if (!isSuperAdmin) return;
+    if (!notifEndpoint) return;
     try {
-      const data = await api.get('/super-admin/notifications');
+      const data = await api.get(notifEndpoint);
       setNotifs(data.notifications?.data || []);
-      setPendingCount(data.pendingCount || 0);
+      setUnread(data.unreadCount || 0);
     } catch { /* ignore */ }
-  }, [isSuperAdmin]);
+  }, [notifEndpoint]);
 
   useEffect(() => { loadNotifs(); }, [loadNotifs]);
   useEffect(() => { if (notifOpen) loadNotifs(); }, [notifOpen, loadNotifs]);
-
-  // Let other parts of the app (e.g. the pending-requests popup) open this panel.
-  useEffect(() => {
-    const open = () => setNotifOpen(true);
-    window.addEventListener('massar:open-notifications', open);
-    return () => window.removeEventListener('massar:open-notifications', open);
-  }, []);
-
-  const act = async (id, action) => {
-    try {
-      await api.post(`/super-admin/notifications/${id}/${action}`);
-      await loadNotifs();
-    } catch { /* ignore */ }
-  };
 
   useEffect(() => {
     document.body.classList.toggle('dark-mode', darkMode);
@@ -155,6 +142,36 @@ export function Topbar({ onToggleMobile, onNotificationClick }) {
     document.addEventListener('mousedown', handleClick);
     return () => document.removeEventListener('mousedown', handleClick);
   }, []);
+
+  const fmtDate = (s) => {
+    if (!s) return '';
+    const [y, m, d] = String(s).split('-').map(Number);
+    if (!(y && m && d)) return s;
+    const locale = i18n.language === 'ar' ? 'ar-TN' : 'fr-FR';
+    return new Date(y, m - 1, d).toLocaleDateString(locale, { day: '2-digit', month: 'long', year: 'numeric' });
+  };
+
+  const displayOf = (n) => {
+    const base = `ui.admin_notifications.${n.type}`;
+    const name = n.meta?.candidate_name || '';
+    const date = fmtDate(n.meta?.exam_date || n.meta?.date || '');
+    const title = i18n.exists(`${base}.title`) ? t(`${base}.title`) : n.title;
+    const message = i18n.exists(`${base}.message`) ? t(`${base}.message`, { name, date }) : n.message;
+    const candidateId = n.meta?.candidate_id || n.ref_id;
+    return { title, message, link: candidateId ? `${adminBasePath}/candidates/${candidateId}` : null };
+  };
+
+  const handleRowClick = async (n) => {
+    if (!n.is_read && isSchoolAdmin) {
+      try { await api.patch(`/admin/notifications/${n.id}/read`); } catch { /* ignore */ }
+    }
+    setNotifOpen(false);
+  };
+
+  const handleReadAll = async () => {
+    try { await api.post('/admin/notifications/read-all'); } catch { /* ignore */ }
+    loadNotifs();
+  };
 
   if (!user) return null;
 
@@ -179,14 +196,21 @@ export function Topbar({ onToggleMobile, onNotificationClick }) {
               <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
               <path d="M13.73 21a2 2 0 0 1-3.46 0" />
             </svg>
-            {isSuperAdmin && pendingCount > 0 && (
-              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-rose-500 px-1 text-[10px] font-bold text-white ring-2 ring-white">{pendingCount}</span>
+            {!isCandidate && unread > 0 && (
+              <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-red-500 px-1 text-[10px] font-bold leading-none text-white">
+                {unread > 9 ? '9+' : unread}
+              </span>
             )}
           </button>
           {!isCandidate && notifOpen && (
             <div className="topbar-notif-dropdown">
-              <div className="topbar-notif-header">
-                <span className="topbar-notif-title">{t('ui.notifications.title')}</span>
+              <div className="topbar-notif-header flex items-center justify-between">
+                <span className="topbar-notif-title">{t('ui.admin_notifications.title')}</span>
+                {isSchoolAdmin && notifs.length > 0 && (
+                  <button onClick={handleReadAll} className="text-xs font-semibold text-blue-600 hover:underline">
+                    {t('ui.admin_notifications.mark_all_read')}
+                  </button>
+                )}
               </div>
               {notifs.length === 0 ? (
                 <div className="topbar-notif-empty">
@@ -194,26 +218,26 @@ export function Topbar({ onToggleMobile, onNotificationClick }) {
                     <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
                     <path d="M13.73 21a2 2 0 0 1-3.46 0" />
                   </svg>
-                  <p className="topbar-notif-empty-text">{t('ui.notifications.empty')}</p>
+                  <p className="topbar-notif-empty-text">{t('ui.admin_notifications.empty')}</p>
                 </div>
               ) : (
                 <div className="max-h-80 overflow-y-auto">
-                  {notifs.map((n) => (
-                    <div key={n.id} className="border-b border-slate-100 px-3 py-2.5 last:border-0">
-                      <p className="text-sm font-semibold text-slate-800">{n.title}</p>
-                      <p className="mt-0.5 text-xs text-slate-500">{n.message}</p>
-                      {n.action_type === 'account_type_request' && n.status === 'pending' && (
-                        <div className="mt-2 flex flex-wrap items-center gap-2">
-                          <button onClick={() => act(n.id, 'approve')} className="rounded-full bg-emerald-600 px-3 py-1 text-xs font-semibold text-white hover:bg-emerald-700">{t('ui.notifications.approve')}</button>
-                          <button onClick={() => act(n.id, 'reject')} className="rounded-full border border-rose-300 px-3 py-1 text-xs font-semibold text-rose-600 hover:bg-rose-50">{t('ui.notifications.reject')}</button>
-                          {n.ref_id && <Link to={`/super-admin/candidates/${n.ref_id}/edit`} onClick={() => setNotifOpen(false)} className="text-xs font-semibold text-blue-600 hover:underline">{t('ui.notifications.view_candidate')}</Link>}
-                        </div>
-                      )}
-                      {n.status && n.status !== 'pending' && (
-                        <p className="mt-1 text-[11px] font-semibold uppercase tracking-wide text-slate-400">{n.status}</p>
-                      )}
-                    </div>
-                  ))}
+                  {notifs.map((n) => {
+                    const d = displayOf(n);
+                    return (
+                      <div key={n.id} className={`border-b border-slate-100 px-3 py-2.5 last:border-0 ${n.is_read ? 'opacity-60' : ''}`}>
+                        <p className="text-sm font-semibold text-slate-800">{d.title}</p>
+                        <p className="mt-0.5 text-xs text-slate-500">{d.message}</p>
+                        {d.link && (
+                          <div className="mt-2">
+                            <Link to={d.link} onClick={() => handleRowClick(n)} className="text-xs font-semibold text-blue-600 hover:underline">
+                              {t('ui.admin_notifications.view')}
+                            </Link>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
               )}
             </div>
