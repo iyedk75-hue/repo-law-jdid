@@ -2,7 +2,7 @@
 
 import pytest
 
-from tests.conftest import PASSWORD, DEVICE_ID
+from tests.conftest import ADMIN_EMAIL, PASSWORD, DEVICE_ID
 from app.models.models import Notification, User
 
 
@@ -21,7 +21,7 @@ async def _super_headers(client):
 
 
 async def _admin_headers(client):
-    r = (await client.post("/api/mobile/admin/login", json={"email": "admin@test.tn", "password": PASSWORD})).json()
+    r = (await client.post("/api/mobile/admin/login", json={"email": ADMIN_EMAIL, "password": PASSWORD})).json()
     return _bearer(r["access_token"], r["session_verifier"])
 
 

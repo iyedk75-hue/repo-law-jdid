@@ -297,7 +297,9 @@ async def create(
     # (A school admin adding their own candidate does not ping themselves.)
     if user.role == "super_admin" and candidate.auto_school_id:
         school_admin = await User.find_one(
-            User.role == "admin", User.auto_school_id == candidate.auto_school_id
+            User.role == "admin",
+            User.auto_school_id == candidate.auto_school_id,
+            User.status == "active",
         )
         if school_admin:
             await Notification(

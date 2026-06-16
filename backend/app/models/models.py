@@ -262,7 +262,7 @@ class Notification(Document):
     title: str
     message: str
     is_read: bool = False
-    type: str = "general"  # exam_reminder | account_status | general
+    type: str = "general"  # exam_reminder | account_status | account_type_changed | candidate_added | general
     # Actionable notifications (e.g. super-admin approval requests).
     action_type: Optional[str] = None  # e.g. "account_type_request"
     ref_id: Optional[PydanticObjectId] = None  # the referenced entity (candidate)
