@@ -67,3 +67,78 @@ async def test_ensure_pass_is_idempotent(client, seeded_db):
         Notification.user_id == seeded_db["admin"].id, Notification.type == "exam_upcoming"
     ).count()
     assert count == 1
+
+
+# --- Task 3: exam_result_due ---
+
+@pytest.mark.asyncio
+async def test_exam_result_due_for_overdue_code_candidate(client, seeded_db):
+    headers = await _admin_headers(client)
+    c = await _cand(seeded_db, "overdue@test.tn", account_type="code")
+    await ExamSchedule(user_id=c.id, auto_school_id=seeded_db["school"].id, exam_date=_day(-2), status="scheduled").insert()
+    assert "exam_result_due" in await _types(client, headers)
+
+
+@pytest.mark.asyncio
+async def test_exam_result_due_excludes_conduite(client, seeded_db):
+    headers = await _admin_headers(client)
+    c = await _cand(seeded_db, "overdue2@test.tn", account_type="conduite")
+    await ExamSchedule(user_id=c.id, auto_school_id=seeded_db["school"].id, exam_date=_day(-2), status="scheduled").insert()
+    assert "exam_result_due" not in await _types(client, headers)
+
+
+# --- Task 4: driving_session_today ---
+
+@pytest.mark.asyncio
+async def test_driving_session_today_fires(client, seeded_db):
+    headers = await _admin_headers(client)
+    c = await _cand(seeded_db, "drive@test.tn", account_type="conduite")
+    await DrivingSession(
+        auto_school_id=seeded_db["school"].id, car_id=seeded_db["school"].id, user_id=c.id,
+        date=_day(0), start_min=480, end_min=540, status="scheduled",
+    ).insert()
+    assert "driving_session_today" in await _types(client, headers)
+
+
+@pytest.mark.asyncio
+async def test_driving_session_other_day_excluded(client, seeded_db):
+    headers = await _admin_headers(client)
+    c = await _cand(seeded_db, "drive2@test.tn", account_type="conduite")
+    await DrivingSession(
+        auto_school_id=seeded_db["school"].id, car_id=seeded_db["school"].id, user_id=c.id,
+        date=_day(2), start_min=480, end_min=540, status="scheduled",
+    ).insert()
+    assert "driving_session_today" not in await _types(client, headers)
+
+
+# --- Task 5: candidate_ready ---
+
+@pytest.mark.asyncio
+async def test_candidate_ready_when_all_chapters_done(client, seeded_db):
+    headers = await _admin_headers(client)
+    await Question(auto_school_id=seeded_db["school"].id, category="signalisation", question_text="q1", correct_answer="a").insert()
+    await Question(auto_school_id=seeded_db["school"].id, category="priorite", question_text="q2", correct_answer="a").insert()
+    c = await _cand(seeded_db, "ready@test.tn", account_type="code")
+    for cat in ("signalisation", "priorite"):
+        await QuizSession(user_id=c.id, question_category=cat, status="completed", score=80, total_questions=10).insert()
+    assert "candidate_ready" in await _types(client, headers)
+
+
+@pytest.mark.asyncio
+async def test_candidate_not_ready_missing_chapter(client, seeded_db):
+    headers = await _admin_headers(client)
+    await Question(auto_school_id=seeded_db["school"].id, category="signalisation", question_text="q1", correct_answer="a").insert()
+    await Question(auto_school_id=seeded_db["school"].id, category="priorite", question_text="q2", correct_answer="a").insert()
+    c = await _cand(seeded_db, "notready@test.tn", account_type="code")
+    await QuizSession(user_id=c.id, question_category="signalisation", status="completed", score=80, total_questions=10).insert()
+    assert "candidate_ready" not in await _types(client, headers)
+
+
+@pytest.mark.asyncio
+async def test_candidate_ready_excluded_when_exam_scheduled(client, seeded_db):
+    headers = await _admin_headers(client)
+    await Question(auto_school_id=seeded_db["school"].id, category="signalisation", question_text="q1", correct_answer="a").insert()
+    c = await _cand(seeded_db, "ready-but-booked@test.tn", account_type="code")
+    await QuizSession(user_id=c.id, question_category="signalisation", status="completed", score=80, total_questions=10).insert()
+    await ExamSchedule(user_id=c.id, auto_school_id=seeded_db["school"].id, exam_date=_day(3), status="scheduled").insert()
+    assert "candidate_ready" not in await _types(client, headers)

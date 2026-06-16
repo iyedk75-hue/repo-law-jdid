@@ -38,6 +38,16 @@ async def _ensure_row(admin_id, type_, ref_id, meta, title, message):
     ).insert()
 
 
+async def _required_categories() -> set:
+    """Distinct chapter categories (excluding the final exam) that candidates must cover."""
+    try:
+        cats = await Question.get_motor_collection().distinct("category")
+    except Exception:
+        qs = await Question.find_all().to_list()
+        cats = {q.category for q in qs}
+    return {c for c in cats if c and c != "final_exam"}
+
+
 async def ensure_admin_notifications(admin: User) -> None:
     if not admin.auto_school_id:
         return
@@ -62,6 +72,57 @@ async def ensure_admin_notifications(admin: User) -> None:
                 admin.id, "exam_upcoming", e.id, meta,
                 "Examen à venir", f"{cand.name} a un examen le {e.exam_date}.",
             )
+        # Task 3: exam_result_due — code candidates whose exam date has passed by 24h+
+        if now >= dt + timedelta(hours=24) and getattr(cand, "account_type", "code") == "code":
+            await _ensure_row(
+                admin.id, "exam_result_due", e.id, meta,
+                "Résultat d'examen à enregistrer",
+                f"L'examen de {cand.name} du {e.exam_date} est passé. Enregistrez le résultat.",
+            )
+
+    # Task 4: driving_session_today
+    sessions = await DrivingSession.find(
+        DrivingSession.auto_school_id == sid, DrivingSession.status == "scheduled"
+    ).to_list()
+    today_str = today.isoformat()
+    for s in sessions:
+        if s.date != today_str:
+            continue
+        cand = await User.get(s.user_id)
+        if not cand or cand.status != "active":
+            continue
+        await _ensure_row(
+            admin.id, "driving_session_today", s.id,
+            {"candidate_id": str(cand.id), "candidate_name": cand.name, "date": s.date},
+            "Séance de conduite aujourd'hui",
+            f"{cand.name} a une séance de conduite aujourd'hui.",
+        )
+
+    # Task 5: candidate_ready
+    required = await _required_categories()
+    if required:
+        candidates = await User.find(
+            User.auto_school_id == sid, User.role == "candidate", User.status == "active"
+        ).to_list()
+        for c in candidates:
+            if getattr(c, "account_type", "code") != "code":
+                continue
+            booked = await ExamSchedule.find_one(
+                ExamSchedule.user_id == c.id, ExamSchedule.status == "scheduled"
+            )
+            if booked:
+                continue
+            done = await QuizSession.find(
+                QuizSession.user_id == c.id, QuizSession.status == "completed"
+            ).to_list()
+            covered = {q.question_category for q in done if q.question_category and q.question_category != "final_exam"}
+            if required.issubset(covered):
+                await _ensure_row(
+                    admin.id, "candidate_ready", c.id,
+                    {"candidate_id": str(c.id), "candidate_name": c.name},
+                    "Candidat prêt pour l'examen",
+                    f"{c.name} a terminé toutes les leçons et peut passer l'examen.",
+                )
 
 
 @router.get("")
