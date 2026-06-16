@@ -843,7 +843,10 @@
       "question": "Le candidat {{name}} a-t-il réussi son examen ?",
       "exam_date": "Date de l'examen : {{date}}",
       "no": "Non",
-      "yes": "Oui, configurer le candidat"
+      "yes": "Oui",
+      "deactivate_confirm_title": "Désactiver le candidat",
+      "deactivate_confirm": "{{name}} sera désactivé après son échec à l'examen. Continuer ?",
+      "deactivate_cta": "Désactiver"
     },
     "admin_notifications": {
       "title": "Notifications",

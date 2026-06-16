@@ -834,7 +834,10 @@
       "question": "هل نجح المترشّح {{name}} في امتحانه؟",
       "exam_date": "تاريخ الامتحان: {{date}}",
       "no": "لا",
-      "yes": "نعم، انتقل لإعداد المترشّح"
+      "yes": "نعم",
+      "deactivate_confirm_title": "تعطيل المترشّح",
+      "deactivate_confirm": "سيتم تعطيل {{name}} بعد رسوبه في الامتحان. هل تريد المتابعة؟",
+      "deactivate_cta": "تعطيل"
     },
     "admin_notifications": {
       "title": "الإشعارات",
