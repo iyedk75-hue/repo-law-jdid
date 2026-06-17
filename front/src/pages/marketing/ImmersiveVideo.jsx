@@ -23,8 +23,10 @@ export default function ImmersiveVideo() {
     const ctx = gsap.context(() => {
       const mm = gsap.matchMedia();
 
-      // Full scroll-driven experience when motion is welcome.
-      mm.add('(prefers-reduced-motion: no-preference)', () => {
+      // Full scroll-driven experience on larger screens when motion is welcome.
+      // On phones the grow-to-fullscreen metaphor over-zooms the video (steps get
+      // cropped), so it is disabled there and CSS shows a contained video card.
+      mm.add('(min-width: 769px) and (prefers-reduced-motion: no-preference)', () => {
         const tl = gsap.timeline({
           scrollTrigger: {
             trigger: containerRef.current,
@@ -40,8 +42,8 @@ export default function ImmersiveVideo() {
         tl.from('.iv-reveal', { y: 100, opacity: 0, duration: 1, stagger: 0.15, ease: 'power3.out' }, '-=0.2');
       });
 
-      // Reduced motion: show the video full-bleed immediately, no pin/scrub.
-      mm.add('(prefers-reduced-motion: reduce)', () => {
+      // Reduced motion (desktop): show the video full-bleed immediately, no pin/scrub.
+      mm.add('(min-width: 769px) and (prefers-reduced-motion: reduce)', () => {
         gsap.set(maskRef.current, { width: '100vw', height: '100vh', borderRadius: 0 });
       });
     }, containerRef);

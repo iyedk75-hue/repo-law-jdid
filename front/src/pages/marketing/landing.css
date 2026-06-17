@@ -636,5 +636,24 @@
   max-width: 760px; margin: 0; text-shadow: 0 2px 18px rgba(0,0,0,0.5);
 }
 @media (max-width: 768px) {
-  .massar-landing .iv-mask { width: 250px; height: 500px; border-radius: 30px; }
+  /* Phones: no scroll-grow pin (that over-zooms the video). Render a normal-height
+     block with the full video frame visible (object-fit: contain), so every step
+     in the clip shows and nothing is cropped/oversized. */
+  .massar-landing .iv-section { height: auto; }
+  .massar-landing .iv-sticky {
+    position: relative; width: 100%; height: auto; min-height: auto;
+    flex-direction: column; gap: 20px; padding: 56px 16px;
+  }
+  .massar-landing .iv-bg { position: absolute; height: 100%; }
+  .massar-landing .iv-mask {
+    position: relative; top: auto; left: auto;
+    width: 100%; max-width: 440px; height: auto; aspect-ratio: 16 / 9;
+    border-radius: 20px;
+  }
+  .massar-landing .iv-video {
+    position: absolute; inset: 0; width: 100%; height: 100%;
+    object-fit: contain; transform: none; background: #0c1016;
+  }
+  .massar-landing .iv-content { padding: 0 8px; }
+  .massar-landing .iv-title { font-size: clamp(1.8rem, 8vw, 2.6rem); letter-spacing: -1px; }
 }
