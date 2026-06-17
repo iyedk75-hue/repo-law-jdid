@@ -5,6 +5,7 @@ import { gsap } from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { useLocale } from '@/contexts/LocaleContext';
 import MassarLogo from '@/components/ui/MassarLogo';
+import ImmersiveVideo from './ImmersiveVideo';
 import './landing.css';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -430,69 +431,8 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ============ HOW IT WORKS ============ */}
-      <section className="section how" id="how">
-        {/* Abstract 3D crystalline background (faint, behind the content) */}
-        <svg className="how-bg" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-          <defs>
-            <linearGradient id="howFacetA" x1="0" y1="0" x2="1" y2="1">
-              <stop offset="0" stopColor="#ffffff" /><stop offset="1" stopColor="#e8edf6" />
-            </linearGradient>
-            <linearGradient id="howFacetB" x1="1" y1="0" x2="0" y2="1">
-              <stop offset="0" stopColor="#eef2f9" /><stop offset="1" stopColor="#dfe6f2" />
-            </linearGradient>
-            <linearGradient id="howFacetC" x1="0" y1="1" x2="1" y2="0">
-              <stop offset="0" stopColor="#f4f7fc" /><stop offset="1" stopColor="#e3e9f4" />
-            </linearGradient>
-          </defs>
-          <g>
-            <polygon points="0,0 320,0 120,240" fill="url(#howFacetA)" />
-            <polygon points="320,0 120,240 430,210" fill="url(#howFacetB)" />
-            <polygon points="320,0 720,0 430,210" fill="url(#howFacetC)" />
-            <polygon points="720,0 430,210 820,260" fill="url(#howFacetA)" />
-            <polygon points="720,0 1200,0 820,260" fill="url(#howFacetB)" />
-            <polygon points="1200,0 1200,300 820,260" fill="url(#howFacetC)" />
-            <polygon points="0,0 120,240 0,360" fill="url(#howFacetB)" />
-            <polygon points="0,360 120,240 250,470" fill="url(#howFacetC)" />
-            <polygon points="120,240 430,210 250,470" fill="url(#howFacetA)" />
-            <polygon points="250,470 430,210 620,500" fill="url(#howFacetB)" />
-            <polygon points="430,210 820,260 620,500" fill="url(#howFacetC)" />
-            <polygon points="620,500 820,260 980,540" fill="url(#howFacetA)" />
-            <polygon points="820,260 1200,300 980,540" fill="url(#howFacetB)" />
-            <polygon points="980,540 1200,300 1200,600" fill="url(#howFacetC)" />
-            <polygon points="0,360 250,470 0,600" fill="url(#howFacetA)" />
-            <polygon points="250,470 620,500 360,600" fill="url(#howFacetB)" />
-            <polygon points="0,600 250,470 360,600" fill="url(#howFacetC)" />
-            <polygon points="360,600 620,500 720,600" fill="url(#howFacetA)" />
-            <polygon points="620,500 980,540 720,600" fill="url(#howFacetC)" />
-            <polygon points="720,600 980,540 1200,600" fill="url(#howFacetB)" />
-          </g>
-        </svg>
-        <span className="how-veil" aria-hidden="true" />
-
-        <div className="wrap">
-          <div className="sec-head center">
-            <span className="kicker">{t('ui.landing.how_kicker')}</span>
-            <h2>{t('ui.landing.how_title')}</h2>
-          </div>
-          <div className="steps">
-            {/* Animated flowing dashed line connecting the steps (SVG stroke-dashoffset) */}
-            <span className="steps-line steps-line-h" aria-hidden="true">
-              <svg viewBox="0 0 100 6" preserveAspectRatio="none"><line x1="0" y1="3" x2="100" y2="3" /></svg>
-            </span>
-            <span className="steps-line steps-line-v" aria-hidden="true">
-              <svg viewBox="0 0 6 100" preserveAspectRatio="none"><line x1="3" y1="0" x2="3" y2="100" /></svg>
-            </span>
-            {['s1', 's2', 's3'].map((s, i) => (
-              <div className="step reveal" key={s}>
-                <div className="step-num">{i + 1}</div>
-                <h3>{t(`ui.landing.${s}_title`)}</h3>
-                <p>{t(`ui.landing.${s}_desc`)}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
+      {/* ============ IMMERSIVE VIDEO ============ */}
+      <ImmersiveVideo />
 
       {/* ============ SCHOOLS BAND ============ */}
       <section className="section schools">
