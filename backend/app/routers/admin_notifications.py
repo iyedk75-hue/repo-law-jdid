@@ -15,7 +15,7 @@ from app.deps import require_school_admin
 from app.datetime_utils import utc_iso, parse_exam_dt
 from app.pagination import DEFAULT_PAGE_SIZE
 from app.models.models import (
-    Notification, User, ExamSchedule, DrivingSession, QuizSession, Question,
+    Notification, User, ExamSchedule, DrivingSession, QuizSession, Question, Car,
 )
 
 router = APIRouter(prefix="/notifications", tags=["admin-notifications"])
@@ -128,6 +128,34 @@ async def ensure_admin_notifications(admin: User) -> None:
                     "Candidat prêt pour l'examen",
                     f"{c.name} a terminé toutes les leçons et peut passer l'examen.",
                 )
+
+    # Cars: maintenance (+5000 km) + insurance/inspection date reminders (7 days before, and while overdue).
+    cars = await Car.find(Car.auto_school_id == sid, Car.is_active == True).to_list()  # noqa: E712
+    for car in cars:
+        if (car.kilometrage is not None and car.maintenance_baseline_km is not None
+                and car.kilometrage - car.maintenance_baseline_km >= 5000):
+            await _ensure_row(
+                admin.id, "car_maintenance_due", car.id,
+                {"car_id": str(car.id), "car_name": car.name, "km": car.kilometrage,
+                 "baseline": car.maintenance_baseline_km},
+                "Entretien à faire",
+                f"Voiture {car.name} : entretien recommandé ({car.kilometrage} km).",
+            )
+        for dtype, dval, label in (
+            ("car_insurance_due", car.insurance_date, "Assurance"),
+            ("car_inspection_due", car.inspection_date, "Visite technique"),
+        ):
+            if not dval:
+                continue
+            d = parse_exam_dt(dval)
+            if d is None or now < d - timedelta(days=7):
+                continue
+            await _ensure_row(
+                admin.id, dtype, car.id,
+                {"car_id": str(car.id), "car_name": car.name, "date": dval},
+                f"{label} — échéance",
+                f"{label} de la voiture {car.name} : {dval}.",
+            )
 
 
 @router.get("")
