@@ -105,6 +105,10 @@ class Car(Document):
     plate: Optional[str] = None
     color: str = "#2563eb"  # hex; used for the agenda column/bar
     is_active: bool = True
+    kilometrage: Optional[int] = None
+    maintenance_baseline_km: Optional[int] = None
+    insurance_date: Optional[str] = None  # "YYYY-MM-DD"
+    inspection_date: Optional[str] = None  # "YYYY-MM-DD" (visite technique)
     created_at: datetime = Field(default_factory=_now)
     updated_at: datetime = Field(default_factory=_now)
 

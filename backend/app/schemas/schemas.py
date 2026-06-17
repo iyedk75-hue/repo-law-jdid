@@ -249,6 +249,9 @@ class CarCreate(BaseModel):
     name: str
     plate: Optional[str] = None
     color: str = "#2563eb"
+    kilometrage: Optional[int] = None
+    insurance_date: str
+    inspection_date: str
 
 
 class CarUpdate(BaseModel):
@@ -256,6 +259,9 @@ class CarUpdate(BaseModel):
     plate: Optional[str] = None
     color: Optional[str] = None
     is_active: Optional[bool] = None
+    kilometrage: Optional[int] = None
+    insurance_date: Optional[str] = None
+    inspection_date: Optional[str] = None
 
 
 # ─────────────────── Driving Session ───────────────────

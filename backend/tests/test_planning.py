@@ -21,7 +21,13 @@ async def _admin_headers(client):
 
 
 async def _make_car(client, headers, name="Clio"):
-    res = await client.post("/api/admin/cars", json={"name": name, "color": "#2563eb"}, headers=headers)
+    body = {
+        "name": name,
+        "color": "#2563eb",
+        "insurance_date": "2026-12-01",
+        "inspection_date": "2026-11-01",
+    }
+    res = await client.post("/api/admin/cars", json=body, headers=headers)
     assert res.status_code == 200, res.text
     return res.json()
 
