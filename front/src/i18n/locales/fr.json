@@ -446,6 +446,8 @@
       "s2_desc": "Suivez les cours et résolvez les séries — 20 minutes par jour suffisent.",
       "s3_title": "Passez l'examen en toute confiance",
       "s3_desc": "Lorsque vous dépassez 85 % aux examens blancs, vous êtes prêt pour l'examen officiel.",
+      "immersive_title": "Votre route commence ici",
+      "immersive_sub": "Entraînez-vous sur les routes de Tunisie et avancez vers votre permis en toute confiance.",
       "schools_kicker": "Pour les auto-écoles",
       "schools_title": "Vous avez une auto-école ? Massar est votre partenaire numérique",
       "schools_sub": "Offrez à vos élèves une plateforme d'entraînement moderne à l'image de votre auto-école, et suivez leur progression depuis un seul tableau de bord.",
@@ -853,6 +855,22 @@
       "empty": "Aucune notification",
       "mark_all_read": "Tout marquer comme lu",
       "view": "Voir le candidat",
+      "reminder_title": "Vous avez des notifications non lues",
+      "reminder_message": "Vous avez {{count}} notification(s) non lue(s). Consultez-les.",
+      "reminder_view": "Voir les notifications",
+      "reminder_dismiss": "Fermer",
+      "car_maintenance_due": {
+        "title": "Entretien à faire",
+        "message": "Voiture {{name}} : vérifiez l'entretien ({{km}} km)."
+      },
+      "car_insurance_due": {
+        "title": "Assurance bientôt expirée",
+        "message": "L'assurance de la voiture {{name}} expire le {{date}}."
+      },
+      "car_inspection_due": {
+        "title": "Visite technique bientôt",
+        "message": "La visite technique de la voiture {{name}} : {{date}}."
+      },
       "candidate_added": {
         "title": "Nouveau candidat",
         "message": "{{name}} a été ajouté à votre auto-école par le super-admin."
@@ -923,6 +941,12 @@
       "car_name": "Nom",
       "car_plate": "Immatriculation",
       "car_color": "Couleur",
+      "car_kilometrage": "Kilométrage (km)",
+      "car_insurance_date": "Date d'assurance",
+      "car_inspection_date": "Date de visite technique",
+      "car_maintenance_done": "Entretien effectué",
+      "car_maintenance_badge": "Entretien à faire",
+      "car_dates_required": "La date d'assurance et de visite technique sont requises.",
       "car_retire": "Retirer",
       "car_retire_confirm": "Retirer cette voiture ?",
       "no_candidate": "Choisissez un candidat",
