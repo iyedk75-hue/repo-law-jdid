@@ -93,7 +93,10 @@ Date parsing reuses `parse_exam_dt` from `app.datetime_utils`.
   guard mirrors the server).
 - In the car list row, when `maintenance_due` is true, show a **"تمت الصيانة"**
   (maintenance done) button → `POST /cars/{id}/maintenance-done` → reload.
-- The edit form pre-fills the new fields.
+- **Modify (edit) button:** each car row keeps its **تعديل** edit action; the edit form
+  now pre-fills and lets the admin update all new fields (kilometrage, insurance date,
+  inspection date) in addition to name/plate/colour. On edit the dates are optional
+  (only required when creating a brand-new car).
 
 ## Frontend — bell rendering
 
