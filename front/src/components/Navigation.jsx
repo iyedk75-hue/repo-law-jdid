@@ -129,6 +129,13 @@ export function Topbar({ onToggleMobile, onNotificationClick }) {
   useEffect(() => { loadNotifs(); }, [loadNotifs]);
   useEffect(() => { if (notifOpen) loadNotifs(); }, [notifOpen, loadNotifs]);
 
+  // Lets the login reminder popup open the bell dropdown.
+  useEffect(() => {
+    const open = () => { setNotifOpen(true); loadNotifs(); };
+    window.addEventListener('massar:open-admin-notifications', open);
+    return () => window.removeEventListener('massar:open-admin-notifications', open);
+  }, [loadNotifs]);
+
   useEffect(() => {
     document.body.classList.toggle('dark-mode', darkMode);
     localStorage.setItem('massar-dark', darkMode ? '1' : '0');
@@ -153,11 +160,12 @@ export function Topbar({ onToggleMobile, onNotificationClick }) {
 
   const displayOf = (n) => {
     const base = `ui.admin_notifications.${n.type}`;
-    const name = n.meta?.candidate_name || '';
+    const name = n.meta?.candidate_name || n.meta?.car_name || '';
     const date = fmtDate(n.meta?.exam_date || n.meta?.date || '');
+    const km = n.meta?.km ?? '';
     const title = i18n.exists(`${base}.title`) ? t(`${base}.title`) : n.title;
-    const message = i18n.exists(`${base}.message`) ? t(`${base}.message`, { name, date }) : n.message;
-    const candidateId = n.meta?.candidate_id || n.ref_id;
+    const message = i18n.exists(`${base}.message`) ? t(`${base}.message`, { name, date, km }) : n.message;
+    const candidateId = n.meta?.candidate_id;
     return { title, message, link: candidateId ? `${adminBasePath}/candidates/${candidateId}` : null };
   };
 

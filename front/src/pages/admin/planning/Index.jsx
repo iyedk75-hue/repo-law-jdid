@@ -469,7 +469,7 @@ function LessonForm({ apiBasePath, cars, date, state, set, startOpts, endOpts, q
 function CarsModal({ apiBasePath, onClose, onChanged }) {
   const { t } = useTranslation();
   const [cars, setCars] = useState([]);
-  const [form, setForm] = useState({ id: null, name: '', plate: '', color: PALETTE[0] });
+  const [form, setForm] = useState({ id: null, name: '', plate: '', color: PALETTE[0], kilometrage: '', insurance_date: '', inspection_date: '' });
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
 
@@ -478,16 +478,30 @@ function CarsModal({ apiBasePath, onClose, onChanged }) {
   }, [apiBasePath]);
   useEffect(() => { load(); }, [load]);
 
-  const reset = () => setForm({ id: null, name: '', plate: '', color: PALETTE[0] });
+  const reset = () => setForm({ id: null, name: '', plate: '', color: PALETTE[0], kilometrage: '', insurance_date: '', inspection_date: '' });
 
   const submit = async () => {
     if (!form.name.trim()) { setError(t('ui.admin_planning.car_name')); return; }
+    if (!form.id && (!form.insurance_date || !form.inspection_date)) {
+      setError(t('ui.admin_planning.car_dates_required')); return;
+    }
     setSaving(true); setError(null);
+    const payload = {
+      name: form.name, plate: form.plate, color: form.color,
+      kilometrage: form.kilometrage === '' ? null : Number(form.kilometrage),
+      insurance_date: form.insurance_date || null,
+      inspection_date: form.inspection_date || null,
+    };
     try {
-      if (form.id) await api.patch(`${apiBasePath}/cars/${form.id}`, { name: form.name, plate: form.plate, color: form.color });
-      else await api.post(`${apiBasePath}/cars`, { name: form.name, plate: form.plate, color: form.color });
+      if (form.id) await api.patch(`${apiBasePath}/cars/${form.id}`, payload);
+      else await api.post(`${apiBasePath}/cars`, payload);
       reset(); await load(); onChanged();
     } catch (err) { setError(err?.message); } finally { setSaving(false); }
+  };
+
+  const maintenanceDone = async (id) => {
+    try { await api.post(`${apiBasePath}/cars/${id}/maintenance-done`); await load(); onChanged(); }
+    catch (err) { setError(err?.message); }
   };
 
   const retire = async (id) => {
@@ -510,7 +524,10 @@ function CarsModal({ apiBasePath, onClose, onChanged }) {
                 <p className="truncate text-sm font-semibold text-slate-800">{c.name}</p>
                 {c.plate && <p className="truncate text-xs text-slate-400">{c.plate}</p>}
               </div>
-              <button onClick={() => setForm({ id: c.id, name: c.name, plate: c.plate || '', color: c.color })} className="text-xs font-semibold text-blue-600 hover:underline">{t('ui.common.edit', 'Modifier')}</button>
+              {c.maintenance_due && (
+                <button onClick={() => maintenanceDone(c.id)} className="text-xs font-semibold text-amber-600 hover:underline">{t('ui.admin_planning.car_maintenance_done')}</button>
+              )}
+              <button onClick={() => setForm({ id: c.id, name: c.name, plate: c.plate || '', color: c.color, kilometrage: c.kilometrage ?? '', insurance_date: c.insurance_date || '', inspection_date: c.inspection_date || '' })} className="text-xs font-semibold text-blue-600 hover:underline">{t('ui.common.edit', 'Modifier')}</button>
               <button onClick={() => retire(c.id)} className="text-xs font-semibold text-red-500 hover:underline">{t('ui.admin_planning.car_retire')}</button>
             </div>
           ))}
@@ -536,6 +553,20 @@ function CarsModal({ apiBasePath, onClose, onChanged }) {
                   className={`h-7 w-7 rounded-full ring-2 ring-offset-1 transition ${form.color === col ? 'ring-slate-700' : 'ring-transparent'}`}
                   style={{ backgroundColor: col }} aria-label={col} />
               ))}
+            </div>
+          </div>
+          <div className="mt-3 grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-600">{t('ui.admin_planning.car_kilometrage')}</label>
+              <input type="number" min="0" value={form.kilometrage} onChange={(e) => setForm((f) => ({ ...f, kilometrage: e.target.value }))} className={inputClass} />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600">{t('ui.admin_planning.car_insurance_date')}</label>
+              <input type="date" value={form.insurance_date} onChange={(e) => setForm((f) => ({ ...f, insurance_date: e.target.value }))} className={inputClass} />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-600">{t('ui.admin_planning.car_inspection_date')}</label>
+              <input type="date" value={form.inspection_date} onChange={(e) => setForm((f) => ({ ...f, inspection_date: e.target.value }))} className={inputClass} />
             </div>
           </div>
           {error && <p className="mt-2 text-sm font-medium text-red-600">{error}</p>}
