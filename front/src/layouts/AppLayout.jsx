@@ -6,6 +6,7 @@ import Navigation, { Topbar } from '@/components/Navigation';
 import ExamNotificationPopup from '@/components/ui/ExamNotificationPopup';
 import DrivingSessionPopup from '@/components/ui/DrivingSessionPopup';
 import ExamFollowupPopup from '@/components/ui/ExamFollowupPopup';
+import NotificationReminderPopup from '@/components/ui/NotificationReminderPopup';
 import ChatWidget from '@/components/chatbot/ChatWidget';
 import WhatsAppFab from '@/components/ui/WhatsAppFab';
 
@@ -58,6 +59,7 @@ export default function AppLayout({ header, flash, children, headerClassName = '
       {isCandidate && <ExamNotificationPopup forceOpen={showNotifPopup} onForceClose={() => setShowNotifPopup(false)} />}
       {isCandidate && <DrivingSessionPopup />}
       {isSchoolAdmin && <ExamFollowupPopup />}
+      {isSchoolAdmin && <NotificationReminderPopup />}
       {isCandidate && <WhatsAppFab />}
       {user && <ChatWidget />}
     </div>
