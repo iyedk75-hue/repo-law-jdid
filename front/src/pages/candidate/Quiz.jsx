@@ -834,7 +834,7 @@ export default function Quiz() {
         </div>
       </div>
 
-      <ScrollToggleButton />
+      {state !== 'active' && <ScrollToggleButton />}
     </AppLayout>
   );
 }
