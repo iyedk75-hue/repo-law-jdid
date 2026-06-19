@@ -38,15 +38,10 @@ class User(Document):
     status: str = "active"  # active | inactive
     gender: Optional[str] = None
     profile_avatar_url: Optional[str] = None
-    email_verified_at: Optional[datetime] = None
     # "code" (code de la route) | "conduite" (driving). Gates driving-lesson
     # notifications. The super-admin selector that sets this ships later; the
     # field + serialization are in place so it works without backend changes.
     account_type: Optional[str] = "code"
-    # Pending account_type change requested by a school admin, awaiting super-admin approval.
-    pending_account_type: Optional[str] = None
-    pending_account_type_by: Optional[PydanticObjectId] = None
-    pending_account_type_at: Optional[datetime] = None
     auto_school_id: Optional[PydanticObjectId] = None
     created_at: datetime = Field(default_factory=_now)
     updated_at: datetime = Field(default_factory=_now)
